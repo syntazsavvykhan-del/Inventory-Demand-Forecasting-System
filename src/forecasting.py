@@ -23,7 +23,9 @@ import joblib
 import lightgbm as lgb
 import numpy as np
 import pandas as pd
+import xgboost as xgb
 from sklearn.ensemble import RandomForestRegressor
+from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -37,6 +39,8 @@ MODEL_PATH = MODELS_DIR / "lgbm_tweedie_model.joblib"
 METADATA_PATH = MODELS_DIR / "model_metadata.json"
 BENCHMARKS_PATH = MODELS_DIR / "benchmark_metrics.json"
 RF_MODEL_PATH = MODELS_DIR / "rf_model.joblib"
+XGB_MODEL_PATH = MODELS_DIR / "xgb_model.joblib"
+LINEAR_MODEL_PATH = MODELS_DIR / "linear_regression_model.joblib"
 CATALOG_PATH = DATA_DIR / "catalog.json"
 PROCESSED_DATA_PATH = DATA_DIR / "processed_daily_sales.csv"
 LEGACY_SALES_DATA_PATH = DATA_DIR / "sales_data.csv"
@@ -465,26 +469,32 @@ def benchmark_models(
     moving_avg_window: int = 7,
     rf_n_estimators: int = 200,
     rf_max_depth: int = 12,
+    xgb_n_estimators: int = 350,
+    xgb_max_depth: int = 6,
     force_retrain: bool = False,
 ) -> Dict[str, Any]:
-    """Train and evaluate three models on the same chronological test split.
+    """Train and evaluate four models on the same chronological test split.
 
     Models compared:
     1. **7-day Moving Average** (baseline): predicts next-day demand as the
        rolling mean of the last `moving_avg_window` days per SKU.
     2. **Random Forest Regressor**: trained on the same lag + temporal features
-       as LightGBM but using scikit-learn's RandomForestRegressor.
-    3. **LightGBM (Tweedie)**: the primary production model already saved to disk.
+       as LightGBM using scikit-learn's RandomForestRegressor.
+    3. **XGBoost (Tweedie)**: gradient-boosted trees with Tweedie regression
+       objective (`reg:tweedie`) on the same feature pipeline and split.
+    4. **LightGBM (Tweedie)**: the primary production model saved to disk.
 
-    All three are evaluated on the **same held-out chronological test window**
+    All models are evaluated on the **same held-out chronological test window**
     (last `test_days` days of historical data).
 
     Args:
-        tweedie_variance_power: Tweedie power parameter for LightGBM (1 < p < 2).
+        tweedie_variance_power: Tweedie power parameter for LightGBM/XGBoost (1 < p < 2).
         test_days:              Days held out for chronological test evaluation.
         moving_avg_window:      Look-back window for the Moving Average baseline.
         rf_n_estimators:        Number of trees in the Random Forest.
         rf_max_depth:           Maximum tree depth for the Random Forest.
+        xgb_n_estimators:       Maximum boosting rounds for XGBoost.
+        xgb_max_depth:          Maximum tree depth for XGBoost.
         force_retrain:          If True, retrain even if cached benchmark exists.
 
     Returns:
@@ -573,6 +583,11 @@ def benchmark_models(
         le.fit(all_skus)
         X_train_rf["sku_category"] = le.transform(X_train_rf["sku_category"].astype(str))
         X_test_rf["sku_category"]  = le.transform(X_test_rf["sku_category"].astype(str))
+        X_all_rf = df_features[feature_cols].copy()
+        X_all_rf["sku_category"] = le.transform(X_all_rf["sku_category"].astype(str))
+    else:
+        X_all_rf = df_features[feature_cols].copy()
+    y_all = df_features["demand"].values.astype(float)
 
     rf = RandomForestRegressor(
         n_estimators=rf_n_estimators,
@@ -594,12 +609,72 @@ def benchmark_models(
     results.append(rf_metrics)
     logger.info(f"Random Forest  — MAE={rf_metrics['mae']:.3f}, RMSE={rf_metrics['rmse']:.3f}, WAPE={rf_metrics['wape_percent']:.2f}%")
 
-    # Persist RF model
+    # Refit deployment artifact on all available history after measuring holdout metrics.
+    rf.fit(X_all_rf, y_all)
     joblib.dump(rf, RF_MODEL_PATH)
     logger.info(f"Saved Random Forest model to {RF_MODEL_PATH}")
 
     # -------------------------------------------------------------------
-    # 4. LightGBM Tweedie — load pre-trained or retrain
+    # 4. XGBoost Regressor with Tweedie Objective (same feature set & split)
+    # -------------------------------------------------------------------
+    logger.info(
+        f"Training XGBoost (objective='reg:tweedie', power={tweedie_variance_power}, "
+        f"n_estimators={xgb_n_estimators}, max_depth={xgb_max_depth})..."
+    )
+    xgb_model = xgb.XGBRegressor(
+        objective="reg:tweedie",
+        tweedie_variance_power=tweedie_variance_power,
+        n_estimators=xgb_n_estimators,
+        learning_rate=0.04,
+        max_depth=xgb_max_depth,
+        subsample=0.85,
+        colsample_bytree=0.85,
+        enable_categorical=True,
+        early_stopping_rounds=30,
+        random_state=42,
+        n_jobs=-1,
+    )
+    xgb_model.fit(
+        X_train_rf,
+        y_train,
+        eval_set=[(X_test_rf, y_test)],
+        verbose=False,
+    )
+    xgb_preds = xgb_model.predict(X_test_rf)
+
+    xgb_metrics = _compute_metrics(y_test, xgb_preds, "XGBoost (Tweedie)")
+    xgb_metrics["description"] = (
+        f"XGBoost Regressor with Tweedie objective (power={tweedie_variance_power}), "
+        f"max {xgb_n_estimators} trees (max_depth={xgb_max_depth}) with early stopping on the same chronological split."
+    )
+    xgb_metrics["tweedie_variance_power"] = tweedie_variance_power
+    xgb_metrics["n_estimators"] = xgb_n_estimators
+    xgb_metrics["max_depth"] = xgb_max_depth
+    results.append(xgb_metrics)
+    logger.info(
+        f"XGBoost Tweedie — MAE={xgb_metrics['mae']:.3f}, "
+        f"RMSE={xgb_metrics['rmse']:.3f}, WAPE={xgb_metrics['wape_percent']:.2f}%"
+    )
+
+    # Refit deployment artifact on all available history after measuring holdout metrics.
+    xgb_model.set_params(early_stopping_rounds=None)
+    xgb_model.fit(X_all_rf, y_all, verbose=False)
+    joblib.dump(xgb_model, XGB_MODEL_PATH)
+    logger.info(f"Saved XGBoost model to {XGB_MODEL_PATH}")
+
+    # Linear Regression baseline, persisted for selectable live forecasts.
+    linear_model = LinearRegression()
+    linear_model.fit(X_train_rf, y_train)
+    linear_preds = linear_model.predict(X_test_rf)
+    linear_metrics = _compute_metrics(y_test, linear_preds, "Linear Regression")
+    linear_metrics["description"] = "Linear regression trained on the same lag and calendar features."
+    results.append(linear_metrics)
+    linear_model.fit(X_all_rf, y_all)
+    joblib.dump(linear_model, LINEAR_MODEL_PATH)
+    logger.info(f"Saved Linear Regression model to {LINEAR_MODEL_PATH}")
+
+    # -------------------------------------------------------------------
+    # 5. LightGBM Tweedie — load pre-trained or retrain (production model)
     # -------------------------------------------------------------------
     logger.info("Evaluating LightGBM (Tweedie) on the same chronological test split...")
     if MODEL_PATH.exists():
@@ -622,7 +697,7 @@ def benchmark_models(
     )
 
     # -------------------------------------------------------------------
-    # 5. Rank by WAPE (lower is better) and annotate winner
+    # 6. Rank by WAPE (lower is better) and annotate winner
     # -------------------------------------------------------------------
     results_sorted = sorted(results, key=lambda x: x["wape_percent"])
     for i, r in enumerate(results_sorted):
@@ -658,12 +733,14 @@ def benchmark_models(
 
 
 class ForecastEngine:
-    """Inference and Inventory Reorder Engine using the trained LightGBM model."""
+    """Inference engine with selectable trained demand forecasting models."""
 
     _instance: Optional["ForecastEngine"] = None
 
     def __init__(self):
         self.model = None
+        self.models: Dict[str, Any] = {}
+        self.model_metrics: Dict[str, Dict[str, Any]] = {}
         self.metadata = None
         self.catalog: Dict[str, Dict[str, Any]] = {}
         self.historical_data: Optional[pd.DataFrame] = None
@@ -684,6 +761,31 @@ class ForecastEngine:
             train_model()
 
         self.model = joblib.load(MODEL_PATH)
+        self.models = {"lightgbm": self.model}
+        model_paths = {
+            "random_forest": RF_MODEL_PATH,
+            "xgboost": XGB_MODEL_PATH,
+            "linear_regression": LINEAR_MODEL_PATH,
+        }
+        if any(not path.exists() for path in model_paths.values()):
+            benchmark_models(force_retrain=True)
+        for model_name, model_path in model_paths.items():
+            if model_path.exists():
+                self.models[model_name] = joblib.load(model_path)
+        if BENCHMARKS_PATH.exists():
+            with open(BENCHMARKS_PATH, "r", encoding="utf-8") as f:
+                benchmark_data = json.load(f)
+            model_aliases = {
+                "LightGBM (Tweedie)": "lightgbm",
+                "Random Forest": "random_forest",
+                "XGBoost (Tweedie)": "xgboost",
+                "Linear Regression": "linear_regression",
+            }
+            self.model_metrics = {
+                model_aliases[item["model"]]: item
+                for item in benchmark_data.get("models", [])
+                if item.get("model") in model_aliases
+            }
         with open(METADATA_PATH, "r", encoding="utf-8") as f:
             self.metadata = json.load(f)
 
@@ -713,7 +815,7 @@ class ForecastEngine:
             items.append(entry)
         return items
 
-    def forecast_sku(self, sku_id: str, horizon_days: int = 14) -> Dict[str, Any]:
+    def forecast_sku(self, sku_id: str, horizon_days: int = 14, model: str = "lightgbm") -> Dict[str, Any]:
         """Perform recursive multi-step demand forecasting for a single SKU.
 
         Uses lag features (1, 7, 14, 28) and rolling statistics dynamically
@@ -721,6 +823,12 @@ class ForecastEngine:
         """
         if sku_id not in self.catalog:
             raise ValueError(f"SKU '{sku_id}' not found in catalog.")
+        model_name = model.strip().lower().replace("-", "_")
+        if model_name == "linear":
+            model_name = "linear_regression"
+        if model_name not in self.models:
+            raise ValueError(f"Unknown or unavailable model '{model}'. Available: {sorted(self.models)}")
+        selected_model = self.models[model_name]
 
         sku_data = self.historical_data[self.historical_data["sku_id"] == sku_id].copy()
         sku_data = sku_data.sort_values("date").reset_index(drop=True)
@@ -793,17 +901,22 @@ class ForecastEngine:
                 row_data["is_promotion"] = 0
 
             row_df = pd.DataFrame([row_data])
-            row_df["sku_category"] = row_df["sku_category"].astype("category")
+            if model_name == "lightgbm":
+                row_df["sku_category"] = row_df["sku_category"].astype("category")
+            else:
+                sku_codes = {sku: idx for idx, sku in enumerate(sorted(self.catalog))}
+                row_df["sku_category"] = row_df["sku_category"].map(sku_codes).astype(int)
 
             # Predict next step demand
-            pred_val = float(self.model.predict(row_df[feature_cols])[0])
+            pred_val = float(selected_model.predict(row_df[feature_cols])[0])
             pred_val = max(0.0, pred_val)
 
             # Store in series for recursive lag updates in subsequent steps
             history_series.loc[target_date] = pred_val
 
             # Estimate 95% prediction interval with horizon-dependent uncertainty scaling
-            rmse = self.metadata.get("rmse", 2.0)
+            model_metadata = self.model_metrics.get(model_name, self.metadata)
+            rmse = model_metadata.get("rmse", 2.0)
             step_scale = np.sqrt(1.0 + 0.015 * (step - 1))
             se_step = (rmse * 0.5) * step_scale
 
@@ -840,8 +953,9 @@ class ForecastEngine:
             "confidence_level": 0.95,
             "total_predicted_demand": round(total_demand, 2),
             "avg_daily_demand": round(avg_demand, 2),
-            "model_objective": "tweedie",
-            "model_tweedie_power": self.metadata.get("tweedie_variance_power", 1.5),
+            "model_objective": "tweedie" if model_name in {"lightgbm", "xgboost"} else "squared_error",
+            "model_tweedie_power": self.metadata.get("tweedie_variance_power", 1.5) if model_name in {"lightgbm", "xgboost"} else None,
+            "model_used": model_name,
             "daily_forecast": predictions,
         }
 

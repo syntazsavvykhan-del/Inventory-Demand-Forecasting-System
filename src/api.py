@@ -99,7 +99,7 @@ class ForecastResponse(BaseModel):
     total_predicted_demand: float
     avg_daily_demand: float
     model_objective: str
-    model_tweedie_power: float
+    model_tweedie_power: Optional[float] = None
     daily_forecast: List[DailyForecastItem]
     model_used: str
 
@@ -203,7 +203,7 @@ def get_catalog(
 def get_forecast(
     sku_id: str,
     horizon_days: int = Query(14, description="Forecast horizon in days (supported: 7,14,30,60,90)"),
-    model: str = Query("ensemble", description="Model to use: ensemble, lightgbm, hist_gradient_boosting, random_forest, moving_average"),
+    model: str = Query("lightgbm", description="Forecast model: lightgbm, random_forest, xgboost, linear_regression"),
 ):
     engine = _engine()
     sku_clean = sku_id.strip()
@@ -218,11 +218,10 @@ def get_forecast(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"SKU '{sku_id}' not found.",
         )
-    # For simplicity we always use the engine's forecast method.
-    forecast = engine.forecast_sku(sku_clean, horizon_days=h_days)
-    # Attach the requested model name for transparency.
-    forecast["model_used"] = model
-    return forecast
+    try:
+        return engine.forecast_sku(sku_clean, horizon_days=h_days, model=model)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 @app.get("/api/benchmarks", tags=["Benchmarks"])
 def get_benchmarks():

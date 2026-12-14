@@ -103,10 +103,10 @@ python -m uvicorn src.api:app --host 127.0.0.1 --port 8000 --reload
 
 ### 2. Demand Forecast Endpoint (7, 14, 30, 60, 90-Day Horizons & 95% CI)
 - **URL**: `GET /api/forecast/{sku_id}`
-- **Query Params**: `horizon_days` (supported: `7`, `14`, `30`, `60`, `90`)
+- **Query Params**: `horizon_days` (supported: `7`, `14`, `30`, `60`, `90`), `model` (one of `lightgbm`, `random_forest`, `xgboost`, `linear_regression`; defaults to `lightgbm`)
 - **Sample Call**:
   ```bash
-  curl "http://127.0.0.1:8000/api/forecast/SKU-1001?horizon_days=30"
+  curl "http://127.0.0.1:8000/api/forecast/SKU-1001?horizon_days=30&model=xgboost"
   ```
 - **Response**:
   ```json

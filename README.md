@@ -31,7 +31,8 @@ Production-grade demand forecasting and replenishment management service built w
    - `POST /api/reorder`: Place replenishment orders and **save generated Purchase Orders (POs) directly into SQLite (`stockwise.db`)**.
    - `GET /api/orders`: Query historical Purchase Orders stored in SQLite.
    - `GET /api/health`: Health status, SQLite database connection info, and model metrics.
-   - `POST /api/retrain`: Hot-retrain model and reload artifacts in memory.
+   - `POST /api/upload`: Process an uploaded CSV, retrain all four forecasting models, and reload them in memory.
+   - `POST /api/retrain`: Retrain all four forecasting models from the current processed dataset.
    - Interactive Swagger docs at `http://127.0.0.1:8000/docs`.
 
 ---

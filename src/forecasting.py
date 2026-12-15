@@ -420,7 +420,24 @@ def train_model(
     wape = float((np.sum(np.abs(y_test - y_pred)) / (sum_actual + 1e-8)) * 100.0)
     tweedie_dev = compute_tweedie_deviance(y_test.values, y_pred, p=tweedie_variance_power)
 
-    # Feature Importances
+    # Refit the saved production artifact on all available history after measuring
+    # holdout accuracy, so future forecasts benefit from the complete dataset.
+    best_iteration = int(getattr(model, "best_iteration_", 0) or model.n_estimators)
+    production_model = lgb.LGBMRegressor(
+        objective="tweedie",
+        tweedie_variance_power=tweedie_variance_power,
+        n_estimators=best_iteration,
+        learning_rate=0.04,
+        num_leaves=31,
+        min_child_samples=20,
+        subsample=0.85,
+        colsample_bytree=0.85,
+        random_state=42,
+        verbose=-1,
+        n_jobs=-1,
+    )
+    production_model.fit(df_features[feature_cols], df_features["demand"])
+    model = production_model
     importances = dict(zip(feature_cols, [float(x) for x in model.feature_importances_]))
 
     metrics = {
@@ -674,16 +691,33 @@ def benchmark_models(
     logger.info(f"Saved Linear Regression model to {LINEAR_MODEL_PATH}")
 
     # -------------------------------------------------------------------
-    # 5. LightGBM Tweedie — load pre-trained or retrain (production model)
+    # 5. LightGBM Tweedie — evaluate a holdout-only fit, separate from the
+    # production artifact that train_model refits on all available history.
     # -------------------------------------------------------------------
     logger.info("Evaluating LightGBM (Tweedie) on the same chronological test split...")
-    if MODEL_PATH.exists():
-        lgbm_model = joblib.load(MODEL_PATH)
-    else:
-        lgbm_metrics = train_model(tweedie_variance_power=tweedie_variance_power, test_days=test_days)
-        lgbm_model = joblib.load(MODEL_PATH)
-
-    lgbm_preds = lgbm_model.predict(X_test)
+    if not MODEL_PATH.exists():
+        train_model(tweedie_variance_power=tweedie_variance_power, test_days=test_days)
+    lgbm_eval_model = lgb.LGBMRegressor(
+        objective="tweedie",
+        tweedie_variance_power=tweedie_variance_power,
+        n_estimators=350,
+        learning_rate=0.04,
+        num_leaves=31,
+        min_child_samples=20,
+        subsample=0.85,
+        colsample_bytree=0.85,
+        random_state=42,
+        verbose=-1,
+        n_jobs=-1,
+    )
+    lgbm_eval_model.fit(
+        X_train,
+        y_train,
+        eval_X=X_test,
+        eval_y=y_test,
+        callbacks=[lgb.early_stopping(stopping_rounds=30, verbose=False)],
+    )
+    lgbm_preds = lgbm_eval_model.predict(X_test)
     lgbm_metrics_eval = _compute_metrics(y_test, lgbm_preds, "LightGBM (Tweedie)")
     lgbm_metrics_eval["description"] = (
         f"LightGBM Regressor with Tweedie objective (power={tweedie_variance_power}). "

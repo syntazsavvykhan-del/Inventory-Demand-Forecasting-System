@@ -7,6 +7,7 @@ reorder suggestions, backtesting, CSV upload, and model retraining.
 from __future__ import annotations
 
 import logging
+import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import List, Optional
@@ -285,34 +286,70 @@ def backtest_endpoint():
         logger.error(f"Backtest failed: {e}")
         raise HTTPException(status_code=500, detail="Backtest error")
 
+def _train_all_forecast_models():
+    """Retrain all selectable models and refresh the in-memory forecast engine."""
+    lgbm_metrics = train_model()
+    benchmark_results = benchmark_models(force_retrain=True)
+    engine = ForecastEngine._instance
+    if engine is None:
+        ForecastEngine._instance = ForecastEngine()
+    else:
+        engine.load_artifacts()
+    return lgbm_metrics, benchmark_results
+
 @app.post("/api/upload", tags=["Data Ingestion"])
 async def upload_csv(file: UploadFile = File(...)):
-    if not file.filename.lower().endswith('.csv'):
+    filename = Path(file.filename or "").name
+    if not filename.lower().endswith(".csv"):
         raise HTTPException(status_code=400, detail="Only CSV files are accepted.")
     raw_dir = Path(__file__).resolve().parent.parent / "data" / "raw"
     raw_dir.mkdir(parents=True, exist_ok=True)
-    dest_path = raw_dir / file.filename
+    dest_path = raw_dir / filename
     try:
         content = await file.read()
+        if not content:
+            raise HTTPException(status_code=400, detail="Uploaded CSV is empty.")
         dest_path.write_bytes(content)
+        # Process only this upload; do not silently merge it with older raw CSV files.
+        with tempfile.TemporaryDirectory(prefix="upload_", dir=raw_dir) as upload_dir:
+            Path(upload_dir, filename).write_bytes(content)
+            df = run_pipeline(raw_dir=Path(upload_dir))
+        if df.empty or float(df["demand"].sum()) <= 0:
+            raise HTTPException(
+                status_code=400,
+                detail="The CSV produced no positive demand for SKUs in the current catalog. Check its SKU IDs and sales columns.",
+            )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to save file: {e}")
+        if isinstance(e, HTTPException):
+            raise e
+        logger.exception("CSV upload or processing failed")
+        raise HTTPException(status_code=400, detail=f"CSV processing failed: {e}")
     try:
-        df = run_pipeline(raw_dir=raw_dir)
+        lgbm_metrics, benchmark_results = _train_all_forecast_models()
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Data pipeline error: {e}")
+        logger.exception("Training models after CSV upload failed")
+        raise HTTPException(status_code=500, detail=f"CSV was processed, but model retraining failed: {e}")
     return {
-        "filename": file.filename,
+        "filename": filename,
         "saved_path": str(dest_path),
         "rows_processed": len(df),
-        "message": "File uploaded and pipeline executed.",
+        "models_trained": ["lightgbm", "random_forest", "xgboost", "linear_regression"],
+        "lightgbm_metrics": lgbm_metrics,
+        "benchmark_results": benchmark_results,
+        "message": "CSV processed; all four forecast models were retrained and reloaded.",
     }
 
 @app.post("/api/retrain", tags=["Model Management"])
 def retrain_model():
     try:
-        train_model()
-        return {"status": "retrained", "timestamp": datetime.now().isoformat()}
+        lgbm_metrics, benchmark_results = _train_all_forecast_models()
+        return {
+            "status": "retrained",
+            "models": ["lightgbm", "random_forest", "xgboost", "linear_regression"],
+            "lightgbm_metrics": lgbm_metrics,
+            "benchmark_results": benchmark_results,
+            "timestamp": datetime.now().isoformat(),
+        }
     except Exception as e:
         logger.error(f"Retraining failed: {e}")
         raise HTTPException(status_code=500, detail="Model retraining error")

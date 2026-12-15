@@ -15,17 +15,42 @@ import {
   mockImportHistory,
   mockMappingFields
 } from './data.js';
+import {
+  fetchCatalog,
+  createCatalogSku,
+  patchCatalogSku,
+  fetchForecast,
+  fetchSalesHistory,
+  fetchBenchmarks,
+  fetchReorders,
+  placePurchaseOrder,
+  fetchPurchaseOrders,
+  fetchOverview,
+  fetchImports,
+  uploadDataset,
+  retrainModels,
+  mapCatalogAndReorderToProduct,
+  mapBackendPriorityToUi,
+  deriveStockStatus
+} from './api.js';
 
 // Application State
 const state = {
+  backendConnected: false,
   products: [...mockProducts],
+  benchmarks: [...forecastingModelBenchmarks],
+  liveOverview: null,
+  liveOrders: [],
+  forecastCache: {},
+  salesHistoryCache: {},
+  dbCounts: null,
   activePage: 'inventory',
   reorderIndex: 0,
   activeStorage: 'bayonne',
   activeTimeframe: 'month',
   overviewRange: '30d',
   catalogBreakdownMode: 'category',
-  overviewStorage: 'bayonne',
+  overviewStorage: 'all',
   searchQuery: '',
   selectedCategory: 'all',
   selectedSupplier: 'all',
@@ -77,6 +102,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initReorderRecommendationsPage();
   initDataManagementPage();
   initPopovers();
+  hydrateFromBackend();
 });
 
 // ===================================================================
@@ -569,6 +595,15 @@ function initDropdowns() {
   }, '.filter-option');
 }
 
+function initMenuOptionAccessibility(menu, optionSelector = '.dropdown-item') {
+  const items = menu.querySelectorAll(optionSelector);
+  items.forEach(item => {
+    item.setAttribute('role', 'option');
+    item.setAttribute('tabindex', '-1');
+    item.setAttribute('aria-selected', item.classList.contains('selected') ? 'true' : 'false');
+  });
+}
+
 function setupDropdown(triggerId, menuId, onSelect, optionSelector = '.dropdown-item') {
   const trigger = document.getElementById(triggerId);
   const menu = document.getElementById(menuId);
@@ -583,6 +618,7 @@ function setupDropdown(triggerId, menuId, onSelect, optionSelector = '.dropdown-
 
   menu.setAttribute('role', 'listbox');
   menu.setAttribute('aria-hidden', 'true');
+  menu.dataset.optionSelector = optionSelector;
 
   trigger.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -600,37 +636,240 @@ function setupDropdown(triggerId, menuId, onSelect, optionSelector = '.dropdown-
     }
   });
 
-  const items = menu.querySelectorAll(optionSelector);
-  items.forEach(item => {
-    item.setAttribute('role', 'option');
-    item.setAttribute('tabindex', '-1');
-    item.setAttribute('aria-selected', item.classList.contains('selected') ? 'true' : 'false');
+  initMenuOptionAccessibility(menu, optionSelector);
 
-    item.addEventListener('click', (e) => {
-      e.stopPropagation();
-      items.forEach(i => {
-        i.classList.remove('selected');
-        i.setAttribute('aria-selected', 'false');
-      });
-      item.classList.add('selected');
-      item.setAttribute('aria-selected', 'true');
-      const wasKeyboard = e.detail === 0;
-      DropdownPortal.close(wasKeyboard);
+  menu.addEventListener('click', (e) => {
+    const item = e.target.closest(optionSelector);
+    if (!item || !menu.contains(item)) return;
+    e.stopPropagation();
 
-      const val = item.getAttribute('data-value') ||
-                  item.getAttribute('data-category') ||
-                  item.getAttribute('data-supplier') ||
-                  item.getAttribute('data-status') ||
-                  item.getAttribute('data-sort') ||
-                  item.getAttribute('data-loc') ||
-                  item.getAttribute('data-range') ||
-                  item.getAttribute('data-days') ||
-                  item.getAttribute('data-id') ||
-                  item.getAttribute('data-val');
-      const text = item.querySelector('.item-title')?.textContent || item.textContent.trim();
-      onSelect(val, text);
+    const items = menu.querySelectorAll(optionSelector);
+    items.forEach(i => {
+      i.classList.remove('selected');
+      i.setAttribute('aria-selected', 'false');
     });
+    item.classList.add('selected');
+    item.setAttribute('aria-selected', 'true');
+
+    const wasKeyboard = e.detail === 0;
+    DropdownPortal.close(wasKeyboard);
+
+    const val = item.getAttribute('data-value') ||
+                item.getAttribute('data-category') ||
+                item.getAttribute('data-supplier') ||
+                item.getAttribute('data-status') ||
+                item.getAttribute('data-sort') ||
+                item.getAttribute('data-loc') ||
+                item.getAttribute('data-range') ||
+                item.getAttribute('data-days') ||
+                item.getAttribute('data-id') ||
+                item.getAttribute('data-val');
+    const text = item.querySelector('.item-title')?.textContent || item.textContent.trim();
+    onSelect(val, text);
   });
+}
+
+// ===================================================================
+// 2b. Backend Hydration & Dynamic Filter Synchronization
+// ===================================================================
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function getOverviewDaysFromRange(range) {
+  const map = { '7d': 7, '30d': 30, '90d': 90, ytd: 365 };
+  return map[range] || 30;
+}
+
+function syncDynamicMenusFromProducts() {
+  const categories = [...new Set(state.products.map(p => p.category).filter(Boolean))].sort();
+  const suppliers = [...new Set(state.products.map(p => p.supplier).filter(Boolean))].sort();
+
+  const catMenu = document.getElementById('categoryMenu');
+  if (catMenu) {
+    catMenu.innerHTML = [
+      `<div class="filter-option ${state.selectedCategory === 'all' ? 'selected' : ''}" data-category="all">All Categories</div>`,
+      ...categories.map(c => `<div class="filter-option ${state.selectedCategory === c ? 'selected' : ''}" data-category="${escapeHtml(c)}">${escapeHtml(c)}</div>`)
+    ].join('');
+    initMenuOptionAccessibility(catMenu, '.filter-option');
+  }
+
+  const supMenu = document.getElementById('supplierMenu');
+  if (supMenu) {
+    supMenu.innerHTML = [
+      `<div class="filter-option ${state.selectedSupplier === 'all' ? 'selected' : ''}" data-supplier="all">All Suppliers</div>`,
+      ...suppliers.map(s => `<div class="filter-option ${state.selectedSupplier === s ? 'selected' : ''}" data-supplier="${escapeHtml(s)}">${escapeHtml(s)}</div>`)
+    ].join('');
+    initMenuOptionAccessibility(supMenu, '.filter-option');
+  }
+
+  const reorderSupMenu = document.getElementById('reorderSupplierMenu');
+  if (reorderSupMenu) {
+    reorderSupMenu.innerHTML = [
+      `<div class="dropdown-item ${state.reorderSupplierFilter === 'all' ? 'selected' : ''}" data-val="all">All Suppliers (Fleet)</div>`,
+      ...suppliers.map(s => `<div class="dropdown-item ${state.reorderSupplierFilter === s ? 'selected' : ''}" data-val="${escapeHtml(s)}">${escapeHtml(s)}</div>`)
+    ].join('');
+    initMenuOptionAccessibility(reorderSupMenu, '.dropdown-item');
+  }
+
+  const skuMenu = document.getElementById('forecastSkuMenu');
+  if (skuMenu) {
+    skuMenu.innerHTML = state.products.map(p => `
+      <div class="dropdown-item ${p.id === state.forecastActiveSkuId ? 'selected' : ''}" data-id="${escapeHtml(p.id)}">
+        <img src="${escapeHtml(p.image)}" class="sku-mini-thumb" alt="${escapeHtml(p.name)}">
+        <div>
+          <div class="item-title">${escapeHtml(p.name)}</div>
+          <div class="item-sub">${escapeHtml(p.sku)} • ${escapeHtml(p.category)}</div>
+        </div>
+      </div>
+    `).join('');
+    initMenuOptionAccessibility(skuMenu, '.dropdown-item');
+  }
+
+  const newSkuCategory = document.getElementById('newSkuCategory');
+  if (newSkuCategory && categories.length > 0) {
+    const existing = new Set([...newSkuCategory.options].map(o => o.value));
+    categories.forEach(c => {
+      if (!existing.has(c)) {
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = c;
+        newSkuCategory.appendChild(opt);
+      }
+    });
+  }
+}
+
+async function hydrateFromBackend({ silent = false } = {}) {
+  try {
+    const overviewDays = getOverviewDaysFromRange(state.overviewRange);
+    const [catalogRes, reorderRes, benchmarkRes, overviewRes, ordersRes, importsRes] = await Promise.allSettled([
+      fetchCatalog(),
+      fetchReorders({ serviceLevel: 0.95 }),
+      fetchBenchmarks(),
+      fetchOverview({ days: overviewDays, location: state.overviewStorage }),
+      fetchPurchaseOrders({ limit: 50 }),
+      fetchImports(50),
+    ]);
+
+    if (catalogRes.status !== 'fulfilled' || !Array.isArray(catalogRes.value)) {
+      return false;
+    }
+
+    state.backendConnected = true;
+    const reorderItems = reorderRes.status === 'fulfilled' && Array.isArray(reorderRes.value?.items)
+      ? reorderRes.value.items
+      : [];
+    const reorderBySku = Object.fromEntries(reorderItems.map(r => [r.sku_id, r]));
+    const existingBySku = Object.fromEntries(state.products.map(p => [p.id, p]));
+
+    if (benchmarkRes.status === 'fulfilled' && Array.isArray(benchmarkRes.value?.models)) {
+      const modelIdMap = {
+        'XGBoost (Tweedie)': 'xgboost',
+        'Random Forest': 'random_forest',
+        'LightGBM (Tweedie)': 'lightgbm',
+        'Linear Regression': 'linear_regression',
+        'Moving Average (7d)': 'moving_average_7d',
+      };
+      const tagMap = {
+        xgboost: 'Recommended ★',
+        random_forest: 'Tree Ensemble',
+        lightgbm: 'API Default',
+        linear_regression: 'Regression Baseline',
+        moving_average_7d: 'Statistical Benchmark',
+      };
+      state.benchmarks = benchmarkRes.value.models.map((m, idx) => {
+        const id = modelIdMap[m.model] || m.model.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+        return {
+          id,
+          name: m.model,
+          tag: tagMap[id] || (idx === 0 ? 'Best WAPE' : 'Evaluated'),
+          wape: `${Number(m.wape ?? 0).toFixed(2)}%`,
+          mae: `${Number(m.mae ?? 0).toFixed(2)} units`,
+          rmse: `${Number(m.rmse ?? 0).toFixed(2)} units`,
+          latency: 'API Live',
+          status: idx === 0 ? 'Best validation WAPE' : (id === 'moving_average_7d' ? 'Benchmark only' : 'Available'),
+          confidenceBand: id === 'moving_average_7d' ? '—' : '95% CI',
+        };
+      });
+    }
+
+    const bestBenchmarkWape = parseFloat(state.benchmarks[0]?.wape || '45.95');
+    state.products = catalogRes.value.map(cat => {
+      const mapped = mapCatalogAndReorderToProduct(cat, reorderBySku[cat.sku_id], existingBySku[cat.sku_id]);
+      mapped.forecastWape = Number.isFinite(bestBenchmarkWape) ? bestBenchmarkWape : mapped.forecastWape;
+      return mapped;
+    });
+
+    if (state.products.length > 0) {
+      if (!state.products.some(p => p.id === state.selectedProductForDrawer?.id)) {
+        state.selectedProductForDrawer = state.products[0];
+      }
+      if (!state.products.some(p => p.id === state.selectedProductForPo?.id)) {
+        state.selectedProductForPo = state.products[0];
+      }
+      if (!state.products.some(p => p.id === state.forecastActiveSkuId)) {
+        state.forecastActiveSkuId = state.products[0].id;
+      }
+      if (!state.products.some(p => p.id === state.selectedReorderProduct?.id)) {
+        state.selectedReorderProduct = state.products[0];
+      }
+    }
+
+    if (overviewRes.status === 'fulfilled' && overviewRes.value) {
+      state.liveOverview = overviewRes.value;
+    }
+    if (ordersRes.status === 'fulfilled' && Array.isArray(ordersRes.value)) {
+      state.liveOrders = ordersRes.value;
+    }
+    if (importsRes.status === 'fulfilled' && importsRes.value) {
+      state.dbCounts = importsRes.value.counts || null;
+      if (Array.isArray(importsRes.value.imports) && importsRes.value.imports.length > 0) {
+        const dbImports = importsRes.value.imports.map(rec => ({
+          id: rec.import_id,
+          fileName: rec.file_name,
+          type: rec.file_type,
+          importDate: rec.imported_at,
+          recordsProcessed: rec.records_processed,
+          successfulRecords: rec.successful_records,
+          failedRecords: rec.failed_records,
+          status: rec.status,
+          statusClass: rec.failed_records > 0 ? 'status-warning' : 'status-completed',
+          user: rec.user_name,
+          size: rec.file_size_label || '—',
+        }));
+        state.importHistory = dbImports;
+      }
+    }
+
+    syncDynamicMenusFromProducts();
+
+    const activeForecastProd = state.products.find(p => p.id === state.forecastActiveSkuId) || state.products[0];
+    const skuTextEl = document.getElementById('forecastSelectedSkuText');
+    if (skuTextEl && activeForecastProd) {
+      skuTextEl.textContent = `${activeForecastProd.name} (${activeForecastProd.sku})`;
+    }
+
+    updateInventoryAnalytics();
+    renderInventoryTable();
+    updateReorderShowcase();
+    renderReordersTable();
+    renderOverviewFromState();
+    renderFullForecastingWorkspace();
+    renderDataManagementLiveStats();
+
+    if (!silent) {
+      console.info(`[StockWise] Synced ${state.products.length} SKUs from SQLite/FastAPI backend.`);
+    }
+    return true;
+  } catch (err) {
+    console.warn('[StockWise] Backend offline, keeping local dataset:', err);
+    return false;
+  }
 }
 
 // ===================================================================
@@ -974,10 +1213,17 @@ function updateInventoryAnalytics() {
   const kpiLow = document.getElementById('invKpiLowStock');
   const kpiOut = document.getElementById('invKpiOutOfStock');
 
-  if (kpiTotal) kpiTotal.textContent = (1420 + allProds.length - 12).toLocaleString();
-  if (kpiInStock) kpiInStock.textContent = (1051 + inStock - 4).toLocaleString();
-  if (kpiLow) kpiLow.textContent = (227 + lowStock - 2).toLocaleString();
-  if (kpiOut) kpiOut.textContent = (43 + outOfStock - 1).toLocaleString();
+  if (state.backendConnected) {
+    if (kpiTotal) kpiTotal.textContent = totalSkus.toLocaleString();
+    if (kpiInStock) kpiInStock.textContent = (inStock + overstocked).toLocaleString();
+    if (kpiLow) kpiLow.textContent = (lowStock + critical).toLocaleString();
+    if (kpiOut) kpiOut.textContent = outOfStock.toLocaleString();
+  } else {
+    if (kpiTotal) kpiTotal.textContent = (1420 + allProds.length - 12).toLocaleString();
+    if (kpiInStock) kpiInStock.textContent = (1051 + inStock - 4).toLocaleString();
+    if (kpiLow) kpiLow.textContent = (227 + lowStock - 2).toLocaleString();
+    if (kpiOut) kpiOut.textContent = (43 + outOfStock - 1).toLocaleString();
+  }
 
   // 2. Update Horizontal Stacked Bar
   const pctInStock = totalSkus > 0 ? ((inStock / totalSkus) * 100).toFixed(0) : 74;
@@ -1360,14 +1606,34 @@ function closeProductDrawer() {
   }
 }
 
-function promptStockAdjustment(product) {
+async function promptStockAdjustment(product) {
   const adjustment = prompt(`Adjust Stock for ${product.name} (Current: ${product.onHand} units):\nEnter +/- amount to adjust (e.g. +25 or -10):`, "+10");
   if (adjustment === null) return;
-  const num = parseInt(adjustment);
+  const num = parseInt(adjustment, 10);
   if (isNaN(num)) {
     alert("Please enter a valid numeric integer.");
     return;
   }
+
+  if (state.backendConnected) {
+    try {
+      const updated = await patchCatalogSku(product.sku, { stock_delta: num });
+      product.onHand = Number(updated.current_stock);
+      product.onHandValue = Number((product.onHand * product.cost).toFixed(2));
+      product.stockStatus = deriveStockStatus(product.onHand, product.safetyStock, product.reorderPoint, product.reorderStatus);
+      await hydrateFromBackend({ silent: true });
+      if (state.selectedProductForDrawer && state.selectedProductForDrawer.id === product.id) {
+        const refreshed = state.products.find(p => p.id === product.id) || product;
+        openProductDrawer(refreshed);
+      }
+      showToast(`Stock persisted to SQLite for ${product.name}: now ${product.onHand} units.`);
+      return;
+    } catch (err) {
+      showToast(`Failed to persist stock update: ${err.message}`);
+      return;
+    }
+  }
+
   product.onHand = Math.max(0, product.onHand + num);
   product.onHandValue = product.onHand * product.cost;
 
@@ -1420,6 +1686,24 @@ function downloadProductsCsv(items, filename) {
 // ===================================================================
 // 4. Reorders Card Showcase & Carousel (Reference Design Match)
 // ===================================================================
+function getShowcaseItems() {
+  if (state.backendConnected && state.products.length > 0) {
+    const urgent = state.products
+      .slice()
+      .sort((a, b) => (a.daysOfStockRemaining ?? 99) - (b.daysOfStockRemaining ?? 99))
+      .slice(0, 3);
+    return urgent.map(p => ({
+      id: p.id,
+      name: p.name,
+      image: p.image,
+      estimatedDemand: p.estimatedDemand || `${Math.round(p.dailyRunRate * 14)}+`,
+      inStock: p.onHand,
+      demandBadge: `${p.demand || 'High'} demand`,
+    }));
+  }
+  return reorderShowcaseItems;
+}
+
 function initReorderShowcase() {
   const prevBtn = document.getElementById('reorderPrev');
   const nextBtn = document.getElementById('reorderNext');
@@ -1428,30 +1712,34 @@ function initReorderShowcase() {
 
   if (prevBtn) {
     prevBtn.addEventListener('click', () => {
-      state.reorderIndex = (state.reorderIndex - 1 + reorderShowcaseItems.length) % reorderShowcaseItems.length;
+      const list = getShowcaseItems();
+      state.reorderIndex = (state.reorderIndex - 1 + list.length) % list.length;
       updateReorderShowcase();
     });
   }
 
   if (nextBtn) {
     nextBtn.addEventListener('click', () => {
-      state.reorderIndex = (state.reorderIndex + 1) % reorderShowcaseItems.length;
+      const list = getShowcaseItems();
+      state.reorderIndex = (state.reorderIndex + 1) % list.length;
       updateReorderShowcase();
     });
   }
 
   document.querySelectorAll('.reorder-pagination-dots .p-dot').forEach(dot => {
     dot.addEventListener('click', () => {
+      const list = getShowcaseItems();
       const idx = parseInt(dot.getAttribute('data-index') || '0', 10);
-      state.reorderIndex = idx;
+      state.reorderIndex = Math.min(idx, Math.max(0, list.length - 1));
       updateReorderShowcase();
     });
   });
 
   if (reorderActionBtn) {
     reorderActionBtn.addEventListener('click', () => {
-      const curItem = reorderShowcaseItems[state.reorderIndex];
-      const prod = state.products.find(p => p.id === curItem.id) || state.products[0];
+      const list = getShowcaseItems();
+      const curItem = list[state.reorderIndex % list.length];
+      const prod = state.products.find(p => p.id === curItem?.id) || state.products[0];
       openPurchaseOrderModal(prod);
     });
   }
@@ -1467,7 +1755,9 @@ function initReorderShowcase() {
 }
 
 function updateReorderShowcase() {
-  const item = reorderShowcaseItems[state.reorderIndex];
+  const list = getShowcaseItems();
+  const safeIdx = list.length > 0 ? state.reorderIndex % list.length : 0;
+  const item = list[safeIdx];
   if (!item) return;
 
   const imgEl = document.getElementById('reorderFeaturedImg');
@@ -1481,7 +1771,7 @@ function updateReorderShowcase() {
   if (nameEl) nameEl.textContent = item.name;
   if (estEl) estEl.textContent = `Estimated demand ${item.estimatedDemand}`;
   if (stockEl) stockEl.textContent = `In stock ${item.inStock}`;
-  if (indexLbl) indexLbl.textContent = `${state.reorderIndex + 1} of ${reorderShowcaseItems.length}`;
+  if (indexLbl) indexLbl.textContent = `${safeIdx + 1} of ${list.length}`;
 
   if (badgeEl) {
     badgeEl.innerHTML = `
@@ -1493,7 +1783,7 @@ function updateReorderShowcase() {
   }
 
   document.querySelectorAll('.reorder-pagination-dots .p-dot').forEach((dot, i) => {
-    dot.classList.toggle('active', i === state.reorderIndex);
+    dot.classList.toggle('active', i === safeIdx);
   });
 }
 
@@ -1541,9 +1831,36 @@ function initPurchaseOrderModal() {
   }
 
   if (confirmBtn) {
-    confirmBtn.addEventListener('click', () => {
+    confirmBtn.addEventListener('click', async () => {
       const prod = state.selectedProductForPo;
-      const qty = parseInt(qtyInput.value) || 1;
+      if (!prod) return;
+      const qty = parseInt(qtyInput.value, 10) || 1;
+
+      if (state.backendConnected) {
+        const minQty = prod.minOrderQty || 1;
+        if (qty < minQty) {
+          showToast(`Minimum order quantity for ${prod.sku} is ${minQty} units.`);
+          return;
+        }
+        confirmBtn.disabled = true;
+        try {
+          const res = await placePurchaseOrder({
+            skuId: prod.sku,
+            orderQuantity: qty,
+            serviceLevel: 0.95,
+            notes: `Created from StockWise UI`,
+          });
+          closePurchaseOrderModal();
+          await hydrateFromBackend({ silent: true });
+          showToast(`PO ${res.order_id} confirmed in SQLite! +${res.order_quantity} units for ${prod.name}.`);
+        } catch (err) {
+          showToast(`Order failed: ${err.message}`);
+        } finally {
+          confirmBtn.disabled = false;
+        }
+        return;
+      }
+
       prod.onHand += qty;
       prod.onHandValue = prod.onHand * prod.cost;
 
@@ -1625,16 +1942,43 @@ function initNewSkuModal() {
   }
 
   if (form) {
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = document.getElementById('newSkuName').value.trim();
-      const sku = document.getElementById('newSkuCode').value.trim();
+      const sku = document.getElementById('newSkuCode').value.trim().toUpperCase();
       const category = document.getElementById('newSkuCategory').value;
       const supplier = document.getElementById('newSkuSupplier').value.trim();
       const cost = parseFloat(document.getElementById('newSkuCost').value) || 10;
-      const onHand = parseInt(document.getElementById('newSkuOnHand').value) || 0;
+      const onHand = parseInt(document.getElementById('newSkuOnHand').value, 10) || 0;
       const demand = document.getElementById('newSkuDemand').value;
-      const leadTimeDays = parseInt(document.getElementById('newSkuLead').value) || 10;
+      const leadTimeDays = parseInt(document.getElementById('newSkuLead').value, 10) || 10;
+
+      const baseDailyMap = { High: 12.0, Medium: 6.0, Low: 2.5 };
+
+      if (state.backendConnected) {
+        try {
+          await createCatalogSku({
+            sku_id: sku,
+            name,
+            category,
+            unit_price: cost,
+            current_stock: onHand,
+            lead_time_days: leadTimeDays,
+            min_order_qty: 10,
+            base_daily_demand: baseDailyMap[demand] || 5.0,
+            supplier: supplier || 'StockWise Vendor',
+            location: 'bayonne',
+            image: './assets/iot_sensor.jpg',
+          });
+          closeModal();
+          form.reset();
+          await hydrateFromBackend({ silent: true });
+          showToast(`SKU ${sku} (${name}) saved to SQLite catalog!`);
+        } catch (err) {
+          showToast(`Could not create SKU: ${err.message}`);
+        }
+        return;
+      }
 
       let stockStatus = 'In Stock';
       if (onHand === 0) stockStatus = 'Out of Stock';
@@ -1742,7 +2086,7 @@ function initForecastingPage() {
     modelSelect.addEventListener('change', (e) => {
       state.forecastModel = e.target.value;
       renderFullForecastingWorkspace();
-      const modelObj = forecastingModelBenchmarks.find(m => m.id === state.forecastModel);
+      const modelObj = (state.benchmarks || forecastingModelBenchmarks).find(m => m.id === state.forecastModel);
       showToast(`Forecasting Model: ${modelObj ? modelObj.name : modelSelect.options[modelSelect.selectedIndex].text}`);
     });
   }
@@ -1847,8 +2191,52 @@ function updateScenarioOutput() {
 // Core Demand Forecasting Render Controllers
 // ===================================================================
 
-function renderFullForecastingWorkspace() {
+let activeForecastFetchSeq = 0;
+
+async function loadLiveForecastForActiveSku(product, horizon, model) {
+  if (!state.backendConnected || !product) return;
+  const fcKey = `${product.sku}:${horizon}:${model}`;
+  const histKey = `${product.sku}:${state.forecastHistoricalDays || 90}`;
+  const needForecast = !state.forecastCache[fcKey];
+  const needHistory = !state.salesHistoryCache[histKey];
+  if (!needForecast && !needHistory) return;
+
+  const seq = ++activeForecastFetchSeq;
+  try {
+    const [fcRes, histRes] = await Promise.all([
+      needForecast ? fetchForecast(product.sku, { horizonDays: horizon, model }) : Promise.resolve(state.forecastCache[fcKey]),
+      needHistory ? fetchSalesHistory(product.sku, state.forecastHistoricalDays || 90) : Promise.resolve(state.salesHistoryCache[histKey]),
+    ]);
+    state.forecastCache[fcKey] = fcRes;
+    if (histRes?.history) {
+      state.salesHistoryCache[histKey] = histRes;
+      product.history = histRes.history.map(h => h.demand);
+    }
+    if (seq === activeForecastFetchSeq && state.forecastActiveSkuId === product.id) {
+      renderFullForecastingWorkspace({ skipFetch: true });
+    }
+  } catch (err) {
+    console.warn(`[StockWise] Live forecast fetch failed for ${product.sku}:`, err);
+  }
+}
+
+function renderFullForecastingWorkspace({ skipFetch = false } = {}) {
   const product = state.products.find(p => p.id === state.forecastActiveSkuId) || state.products[0];
+  if (!product) return;
+
+  const horizon = state.forecastPeriodDays || 30;
+  const model = state.forecastModel || 'xgboost';
+  const { priceDelta, promoLift } = state.whatIfScenario;
+  const promoMult = Math.max(0.25, 1 + (promoLift / 100) - (priceDelta * 1.35 / 100));
+
+  if (!skipFetch && state.backendConnected) {
+    loadLiveForecastForActiveSku(product, horizon, model);
+  }
+
+  const fcKey = `${product.sku}:${horizon}:${model}`;
+  const liveForecast = state.forecastCache[fcKey];
+  const histKey = `${product.sku}:${state.forecastHistoricalDays || 90}`;
+  const liveHistory = state.salesHistoryCache[histKey]?.history || null;
 
   // Update Active SKU Header Chips & Badges
   const thumbEl = document.getElementById('activeSkuMiniThumb');
@@ -1867,25 +2255,32 @@ function renderFullForecastingWorkspace() {
     leadTag.textContent = `Supplier Lead Time: ${product.leadTimeDays + state.whatIfScenario.leadShock} days • Safety Buffer: ${product.safetyStock} units • Daily Historical Rate: ${product.dailyRunRate} u/d`;
   }
 
-  // Calculate horizon and metrics
-  const horizon = state.forecastPeriodDays || 30;
-  const { priceDelta, promoLift } = state.whatIfScenario;
-  const promoMult = 1 + (promoLift / 100) - (priceDelta * 1.35 / 100);
+  // Model-specific accuracy metrics (from live benchmarks if available)
+  const benchmarks = state.benchmarks || forecastingModelBenchmarks;
+  const activeBenchmark = benchmarks.find(m => m.id === model) || benchmarks[0];
 
-  // Model-specific accuracy modifier
-  const activeBenchmark = forecastingModelBenchmarks.find(m => m.id === state.forecastModel) || forecastingModelBenchmarks[0];
-  const modelLiftById = {
-    xgboost: 1.0,
-    random_forest: 1.01,
-    lightgbm: 0.99,
-    linear_regression: 0.98,
-    moving_average_7d: 0.96,
-  };
-  const modelLift = modelLiftById[state.forecastModel] ?? 1.0;
+  let effectiveDailyRate;
+  let totalForecastDemand;
+  let peakDaily;
 
-  const effectiveDailyRate = Math.max(1, (product.dailyRunRate * 1.18 * promoMult * modelLift));
-  const totalForecastDemand = Math.round(effectiveDailyRate * horizon);
-  const peakDaily = (effectiveDailyRate * 1.28).toFixed(1);
+  if (liveForecast && Array.isArray(liveForecast.daily_forecast) && liveForecast.daily_forecast.length > 0) {
+    const scaledDaily = liveForecast.daily_forecast.map(d => d.predicted_demand * promoMult);
+    totalForecastDemand = Math.round(scaledDaily.reduce((acc, v) => acc + v, 0));
+    effectiveDailyRate = totalForecastDemand / scaledDaily.length;
+    peakDaily = Math.max(...scaledDaily).toFixed(1);
+  } else {
+    const modelLiftById = {
+      xgboost: 1.0,
+      random_forest: 1.01,
+      lightgbm: 0.99,
+      linear_regression: 0.98,
+      moving_average_7d: 0.96,
+    };
+    const modelLift = modelLiftById[model] ?? 1.0;
+    effectiveDailyRate = Math.max(1, (product.dailyRunRate * 1.18 * promoMult * modelLift));
+    totalForecastDemand = Math.round(effectiveDailyRate * horizon);
+    peakDaily = (effectiveDailyRate * 1.28).toFixed(1);
+  }
 
   // Update Summary Card 1: Forecasted Demand
   const kpiForecastDemand = document.getElementById('kpiForecastDemand');
@@ -1893,7 +2288,8 @@ function renderFullForecastingWorkspace() {
   const kpiForecastDemandFootnote = document.getElementById('kpiForecastDemandFootnote');
   if (kpiForecastDemand) kpiForecastDemand.innerHTML = `${totalForecastDemand.toLocaleString()} <span class="metric-unit">units</span>`;
   if (kpiForecastDemandBadge) {
-    const pctDiff = Math.round(((effectiveDailyRate - product.dailyRunRate) / product.dailyRunRate) * 100);
+    const baseRate = Math.max(0.1, product.dailyRunRate || 1);
+    const pctDiff = Math.round(((effectiveDailyRate - baseRate) / baseRate) * 100);
     kpiForecastDemandBadge.textContent = `${pctDiff >= 0 ? '+' : ''}${pctDiff}% vs Base`;
   }
   if (kpiForecastDemandFootnote) kpiForecastDemandFootnote.textContent = `Aggregated ${horizon}-day projected sales volume`;
@@ -1930,7 +2326,7 @@ function renderFullForecastingWorkspace() {
   const kpiModelWapeBadge = document.getElementById('kpiModelWapeBadge');
   const kpiModelPerfFootnote = document.getElementById('kpiModelPerfFootnote');
   if (kpiModelPerf) {
-    const accuracy = (100 - parseFloat(activeBenchmark.wape)).toFixed(1);
+    const accuracy = Math.max(0, 100 - parseFloat(activeBenchmark.wape)).toFixed(1);
     kpiModelPerf.innerHTML = `${accuracy}% <span class="metric-sub-val">Acc.</span>`;
   }
   if (kpiModelWapeBadge) kpiModelWapeBadge.textContent = `WAPE: ${activeBenchmark.wape}`;
@@ -1943,12 +2339,12 @@ function renderFullForecastingWorkspace() {
   if (projectedTotalBadge) projectedTotalBadge.textContent = `${totalForecastDemand.toLocaleString()} units`;
 
   // Render Subsections
-  renderMainForecastingChart(product, effectiveDailyRate, horizon, promoMult);
-  renderForecastSecondaryAnalytics(product, totalForecastDemand, activeBenchmark);
+  renderMainForecastingChart(product, effectiveDailyRate, horizon, promoMult, liveForecast, liveHistory);
+  renderForecastSecondaryAnalytics(product, totalForecastDemand, activeBenchmark, liveForecast, promoMult);
   renderForecastPortfolioTable();
 }
 
-function renderMainForecastingChart(product, effectiveDailyRate, horizon, promoMult) {
+function renderMainForecastingChart(product, effectiveDailyRate, horizon, promoMult = 1, liveForecast = null, liveHistory = null) {
   const svg = document.getElementById('forecastSvgChart');
   const wrap = document.getElementById('forecastChartWrap');
   if (!svg || !wrap) return;
@@ -1956,6 +2352,7 @@ function renderMainForecastingChart(product, effectiveDailyRate, horizon, promoM
   if (!product) {
     product = state.products.find(p => p.id === state.forecastActiveSkuId) || state.products[0];
   }
+  if (!product) return;
   if (!horizon) horizon = state.forecastPeriodDays || 30;
   if (!effectiveDailyRate) effectiveDailyRate = product.dailyRunRate * 1.18;
 
@@ -1969,62 +2366,108 @@ function renderMainForecastingChart(product, effectiveDailyRate, horizon, promoM
 
   // Granularity adjustment
   const isWeekly = state.forecastGranularity === 'weekly';
-  const histBase = product.history || [8, 9, 10, 8, 7, 9, 10, 11, 9, 10, 8, 9, 11, 10, 12, 10, 9, 11, 8, 9, 10, 12, 9, 8];
-  
-  // Format dates: Nov 04, 2026 is Today (Cutoff)
-  const today = new Date(2026, 10, 4); // November 4, 2026
+  const histBase = product.history?.length ? product.history : [8, 9, 10, 8, 7, 9, 10, 11, 9, 10, 8, 9, 11, 10, 12, 10, 9, 11, 8, 9, 10, 12, 9, 8];
 
   let histPoints = [];
   let forecastPoints = [];
 
-  const histLength = isWeekly ? 8 : 16;
-  const foreLength = isWeekly ? Math.max(2, Math.round(horizon / 7)) : Math.min(horizon, 24);
+  if (liveHistory && liveHistory.length > 0 && liveForecast && Array.isArray(liveForecast.daily_forecast)) {
+    const parseIso = (isoStr) => {
+      const [y, m, d] = isoStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    };
 
-  // Generate historical points
-  for (let i = histLength - 1; i >= 0; i--) {
-    const d = new Date(today);
     if (isWeekly) {
-      d.setDate(today.getDate() - i * 7);
+      const recentHist = liveHistory.slice(-56);
+      for (let idx = 0; idx < recentHist.length; idx += 7) {
+        const chunk = recentHist.slice(idx, idx + 7);
+        const dt = parseIso(chunk[chunk.length - 1].date);
+        const sumVal = Math.round(chunk.reduce((a, r) => a + r.demand, 0));
+        histPoints.push({
+          date: dt,
+          dateLabel: dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+          value: sumVal,
+          isForecast: false,
+        });
+      }
+      const fcDays = liveForecast.daily_forecast;
+      for (let idx = 0; idx < fcDays.length; idx += 7) {
+        const chunk = fcDays.slice(idx, idx + 7);
+        const dt = parseIso(chunk[chunk.length - 1].date);
+        const val = Math.round(chunk.reduce((a, r) => a + r.predicted_demand * promoMult, 0));
+        const upper = Math.round(chunk.reduce((a, r) => a + r.upper_ci_95 * promoMult, 0));
+        const lower = Math.max(0, Math.round(chunk.reduce((a, r) => a + r.lower_ci_95 * promoMult, 0)));
+        forecastPoints.push({
+          date: dt,
+          dateLabel: dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+          value: val,
+          upper,
+          lower,
+          isForecast: true,
+        });
+      }
     } else {
-      d.setDate(today.getDate() - i);
+      const recentHist = liveHistory.slice(-16);
+      histPoints = recentHist.map(r => {
+        const dt = parseIso(r.date);
+        return {
+          date: dt,
+          dateLabel: dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+          value: Math.round(r.demand * 10) / 10,
+          isForecast: false,
+        };
+      });
+      const step = liveForecast.daily_forecast.length > 30 ? Math.ceil(liveForecast.daily_forecast.length / 24) : 1;
+      const slicedFc = liveForecast.daily_forecast.filter((_, idx) => idx % step === 0 || idx === liveForecast.daily_forecast.length - 1);
+      forecastPoints = slicedFc.map(r => {
+        const dt = parseIso(r.date);
+        return {
+          date: dt,
+          dateLabel: dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+          value: Math.round(r.predicted_demand * promoMult * 10) / 10,
+          upper: Math.round(r.upper_ci_95 * promoMult * 10) / 10,
+          lower: Math.max(0, Math.round(r.lower_ci_95 * promoMult * 10) / 10),
+          isForecast: true,
+        };
+      });
     }
-    const rawVal = histBase[i % histBase.length] || 8;
-    const val = isWeekly ? rawVal * 6.5 : rawVal;
-    histPoints.push({
-      date: d,
-      dateLabel: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-      value: val,
-      isForecast: false
-    });
-  }
+  } else {
+    const today = new Date(2026, 10, 4);
+    const histLength = isWeekly ? 8 : 16;
+    const foreLength = isWeekly ? Math.max(2, Math.round(horizon / 7)) : Math.min(horizon, 24);
 
-  // Generate forecast points
-  const lastHistVal = histPoints[histPoints.length - 1].value;
-  for (let i = 1; i <= foreLength; i++) {
-    const d = new Date(today);
-    if (isWeekly) {
-      d.setDate(today.getDate() + i * 7);
-    } else {
-      d.setDate(today.getDate() + i);
+    for (let i = histLength - 1; i >= 0; i--) {
+      const d = new Date(today);
+      if (isWeekly) d.setDate(today.getDate() - i * 7);
+      else d.setDate(today.getDate() - i);
+      const rawVal = histBase[i % histBase.length] || 8;
+      const val = isWeekly ? rawVal * 6.5 : rawVal;
+      histPoints.push({
+        date: d,
+        dateLabel: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        value: val,
+        isForecast: false
+      });
     }
-    // Realistic curve simulation with day of week cyclicity + growth
-    const dayOfWeek = d.getDay();
-    const weekendLift = (dayOfWeek === 5 || dayOfWeek === 6) ? 1.25 : 0.95;
-    const progression = 1 + (i / foreLength) * 0.14;
-    const rawDaily = effectiveDailyRate * progression * weekendLift;
-    const val = Math.max(1, Math.round(isWeekly ? rawDaily * 6.8 : rawDaily));
 
-    const upper = Math.round(val * 1.22);
-    const lower = Math.max(0, Math.round(val * 0.78));
-
-    forecastPoints.push({
-      date: d,
-      dateLabel: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-      value: val,
-      upper,
-      lower,
-      isForecast: true
-    });
+    for (let i = 1; i <= foreLength; i++) {
+      const d = new Date(today);
+      if (isWeekly) d.setDate(today.getDate() + i * 7);
+      else d.setDate(today.getDate() + i);
+      const dayOfWeek = d.getDay();
+      const weekendLift = (dayOfWeek === 5 || dayOfWeek === 6) ? 1.25 : 0.95;
+      const progression = 1 + (i / foreLength) * 0.14;
+      const rawDaily = effectiveDailyRate * progression * weekendLift;
+      const val = Math.max(1, Math.round(isWeekly ? rawDaily * 6.8 : rawDaily));
+      forecastPoints.push({
+        date: d,
+        dateLabel: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        value: val,
+        upper: Math.round(val * 1.22),
+        lower: Math.max(0, Math.round(val * 0.78)),
+        isForecast: true
+      });
+    }
   }
 
   const allPoints = [...histPoints, ...forecastPoints];
@@ -2192,7 +2635,7 @@ function renderMainForecastingChart(product, effectiveDailyRate, horizon, promoM
         ciRow.style.display = 'none';
       }
 
-      const activeModelObj = forecastingModelBenchmarks.find(m => m.id === state.forecastModel);
+      const activeModelObj = (state.benchmarks || forecastingModelBenchmarks).find(m => m.id === state.forecastModel);
       document.getElementById('ttModel').textContent = activeModelObj ? activeModelObj.name.split('(')[0] : 'XGBoost';
     }
   };
@@ -2204,7 +2647,7 @@ function renderMainForecastingChart(product, effectiveDailyRate, horizon, promoM
   };
 }
 
-function renderForecastSecondaryAnalytics(product, totalDemand, activeBenchmark) {
+function renderForecastSecondaryAnalytics(product, totalDemand, activeBenchmark, liveForecast = null, promoMult = 1) {
   // Panel A: Trend Analysis
   const trendBadge = document.getElementById('trendPanelBadge');
   const momentumVal = document.getElementById('trendMomentumVal');
@@ -2222,22 +2665,34 @@ function renderForecastSecondaryAnalytics(product, totalDemand, activeBenchmark)
   const totalPill = document.getElementById('breakdownTotalPill');
   if (totalPill) totalPill.textContent = `${totalDemand.toLocaleString()} Units Total`;
 
-  const w1 = Math.round(totalDemand * 0.22);
-  const w2 = Math.round(totalDemand * 0.25);
-  const w3 = Math.round(totalDemand * 0.27);
-  const w4 = Math.max(0, totalDemand - (w1 + w2 + w3));
+  let w1, w2, w3, w4;
+  if (liveForecast && Array.isArray(liveForecast.daily_forecast) && liveForecast.daily_forecast.length >= 4) {
+    const fc = liveForecast.daily_forecast;
+    const sliceSum = (a, b) => Math.round(fc.slice(a, b).reduce((acc, d) => acc + d.predicted_demand * promoMult, 0));
+    const q = Math.max(1, Math.floor(fc.length / 4));
+    w1 = sliceSum(0, q);
+    w2 = sliceSum(q, q * 2);
+    w3 = sliceSum(q * 2, q * 3);
+    w4 = Math.max(0, totalDemand - (w1 + w2 + w3));
+  } else {
+    w1 = Math.round(totalDemand * 0.22);
+    w2 = Math.round(totalDemand * 0.25);
+    w3 = Math.round(totalDemand * 0.27);
+    w4 = Math.max(0, totalDemand - (w1 + w2 + w3));
+  }
 
-  const setWk = (id, u, pct) => {
+  const setWk = (id, u) => {
     const el = document.getElementById(`${id}Units`);
     const bar = document.getElementById(`${id}Bar`);
-    if (el) el.textContent = `${u} units`;
+    const pct = totalDemand > 0 ? Math.min(100, Math.round((u / totalDemand) * 100)) : 25;
+    if (el) el.textContent = `${u.toLocaleString()} units`;
     if (bar) bar.style.width = `${pct}%`;
   };
 
-  setWk('wk1', w1, 22);
-  setWk('wk2', w2, 25);
-  setWk('wk3', w3, 27);
-  setWk('wk4', w4, 26);
+  setWk('wk1', w1);
+  setWk('wk2', w2);
+  setWk('wk3', w3);
+  setWk('wk4', w4);
 
   // Panel C: Model Evaluation
   const maeDisp = document.getElementById('evalMaeDisplay');
@@ -2251,7 +2706,7 @@ function renderForecastSecondaryAnalytics(product, totalDemand, activeBenchmark)
   // Render Candidate Model Comparison Table
   const compareTbody = document.getElementById('modelBenchmarkTableBody');
   if (compareTbody) {
-    compareTbody.innerHTML = forecastingModelBenchmarks.map(b => {
+    compareTbody.innerHTML = (state.benchmarks || forecastingModelBenchmarks).map(b => {
       const isActive = b.id === state.forecastModel;
       return `
         <tr class="${isActive ? 'active-model-row' : ''}">
@@ -2290,8 +2745,8 @@ function renderForecastPortfolioTable() {
     const trendText = isHigh ? '▲ Increasing (+18%)' : (isMed ? '▶ Stable (±2%)' : '▼ Decreasing (-6%)');
     const trendClass = isHigh ? 'green' : (isMed ? 'purple' : 'neutral');
 
-    const confScore = Math.min(98, Math.max(72, Math.round(100 - (p.forecastWape || 4.2) * 1.5)));
-    const confTier = confScore >= 92 ? '' : (confScore >= 84 ? 'good' : 'moderate');
+    const confScore = Math.min(98, Math.max(52, Math.round(100 - (p.forecastWape || 4.2))));
+    const confTier = confScore >= 85 ? '' : (confScore >= 65 ? 'good' : 'moderate');
 
     const monthlyDemand = Math.round(p.dailyRunRate * 30);
     const projectedMonthly = Math.round(p.dailyRunRate * 30 * (isHigh ? 1.18 : (isMed ? 1.02 : 0.94)));
@@ -2367,6 +2822,41 @@ function renderForecastPortfolioTable() {
 // ===================================================================
 // 9. Executive Overview Dashboard Controller & Visualizers
 // ===================================================================
+async function refreshOverviewFromBackend() {
+  if (!state.backendConnected) {
+    renderOverviewFromState();
+    return;
+  }
+  try {
+    const days = getOverviewDaysFromRange(state.overviewRange);
+    state.liveOverview = await fetchOverview({ days, location: state.overviewStorage });
+    renderOverviewFromState();
+  } catch (err) {
+    console.warn('[StockWise] Failed to refresh overview:', err);
+    renderOverviewFromState();
+  }
+}
+
+function renderOverviewFromState() {
+  if (state.backendConnected && state.liveOverview) {
+    const ov = state.liveOverview;
+    const totalEl = document.getElementById('kpiTotalSkus');
+    const lowEl = document.getElementById('kpiLowStockCount');
+    const valEl = document.getElementById('kpiTotalValue');
+    const reorderEl = document.getElementById('kpiReorderCount');
+
+    if (totalEl) totalEl.textContent = Number(ov.total_skus || 0).toLocaleString();
+    if (lowEl) lowEl.textContent = Number(ov.at_risk_skus || 0).toLocaleString();
+    if (valEl) valEl.textContent = `$${Math.round(Number(ov.inventory_value || 0)).toLocaleString('en-US')}`;
+    const needReorder = (ov.reorder_items || []).filter(r => r.suggested_order_qty > 0).length;
+    if (reorderEl) reorderEl.textContent = String(needReorder);
+  }
+  renderOverviewDemandTrend();
+  renderCatalogBreakdown();
+  renderInventoryActivity();
+  renderLowStockAlerts();
+}
+
 function initOverviewDashboard() {
   // Contextual Location Selector for Overview
   setupDropdown('overviewStorageDropdownTrigger', 'overviewStorageMenu', (val, text) => {
@@ -2374,8 +2864,7 @@ function initOverviewDashboard() {
     const txtEl = document.getElementById('overviewSelectedStorageText');
     if (txtEl) txtEl.textContent = text;
     showToast(`Overview location filtered: ${text}`);
-    renderOverviewDemandTrend();
-    renderCatalogBreakdown();
+    refreshOverviewFromBackend();
   });
 
   // Contextual Date-Range Selector for Overview
@@ -2389,7 +2878,7 @@ function initOverviewDashboard() {
       t.classList.toggle('active', t.getAttribute('data-range') === val);
     });
 
-    renderOverviewDemandTrend();
+    refreshOverviewFromBackend();
     showToast(`Overview timeframe updated to ${text}`);
   });
 
@@ -2406,7 +2895,7 @@ function initOverviewDashboard() {
       const txtEl = document.getElementById('overviewDateRangeText');
       if (txtEl && dateTextMap[range]) txtEl.textContent = dateTextMap[range];
 
-      renderOverviewDemandTrend();
+      refreshOverviewFromBackend();
     });
   });
 
@@ -2435,9 +2924,9 @@ function initOverviewDashboard() {
   // Activity Refresh Button
   const refreshActBtn = document.getElementById('refreshActivityBtn');
   if (refreshActBtn) {
-    refreshActBtn.addEventListener('click', () => {
-      renderInventoryActivity();
-      showToast('Inventory movements stream synced with fulfillment nodes');
+    refreshActBtn.addEventListener('click', async () => {
+      await hydrateFromBackend({ silent: true });
+      showToast('Inventory movements stream synced with SQLite fulfillment records');
     });
   }
 
@@ -2445,15 +2934,15 @@ function initOverviewDashboard() {
   const reorderAllBtn = document.getElementById('reorderAllAlertsBtn');
   if (reorderAllBtn) {
     reorderAllBtn.addEventListener('click', () => {
-      showToast('Consolidated PO created for all 4 critical alerts ($42,850.00)');
+      const targetProd = state.products.find(p => p.stockStatus === 'Critical' || p.stockStatus === 'Low Stock') || state.products[0];
+      if (targetProd) {
+        openPurchaseOrderModal(targetProd);
+      }
     });
   }
 
   // Initial renders
-  renderOverviewDemandTrend();
-  renderCatalogBreakdown();
-  renderInventoryActivity();
-  renderLowStockAlerts();
+  renderOverviewFromState();
 }
 
 // Render Left Analytics Panel: Demand Velocity & Sales Trend Line/Area Chart
@@ -2462,7 +2951,23 @@ function renderOverviewDemandTrend() {
   if (!svg) return;
 
   const range = state.overviewRange || '30d';
-  const data = overviewSalesTrends[range] || overviewSalesTrends['30d'];
+  let data = overviewSalesTrends[range] || overviewSalesTrends['30d'];
+
+  if (state.backendConnected && state.liveOverview && Array.isArray(state.liveOverview.sales_trend) && state.liveOverview.sales_trend.length > 1) {
+    const trendRows = state.liveOverview.sales_trend;
+    const total = Math.round(trendRows.reduce((acc, r) => acc + r.units_sold, 0));
+    const half = Math.max(1, Math.floor(trendRows.length / 2));
+    const firstAvg = trendRows.slice(0, half).reduce((a, r) => a + r.units_sold, 0) / half;
+    const secondAvg = trendRows.slice(half).reduce((a, r) => a + r.units_sold, 0) / Math.max(1, trendRows.length - half);
+    const lift = firstAvg > 0 ? (((secondAvg - firstAvg) / firstAvg) * 100).toFixed(1) : '0.0';
+    data = {
+      totalUnits: `${total.toLocaleString()} units`,
+      growth: `${Number(lift) >= 0 ? '+' : ''}${lift}%`,
+      unitsSold: trendRows.map(r => r.units_sold),
+      movingAvg: trendRows.map(r => r.moving_avg),
+      labels: trendRows.map(r => r.label),
+    };
+  }
 
   // Update Period Meta
   const periodTotalEl = document.getElementById('trendPeriodTotal');
@@ -2482,9 +2987,9 @@ function renderOverviewDemandTrend() {
   const labels = data.labels;
 
   const allVals = [...unitsSold, ...movingAvg];
-  const maxVal = Math.max(...allVals, 100) * 1.25;
+  const maxVal = Math.max(...allVals, 20) * 1.25;
 
-  const getX = (i) => padLeft + (i / (unitsSold.length - 1)) * (width - padLeft - padRight);
+  const getX = (i) => padLeft + (i / Math.max(1, unitsSold.length - 1)) * (width - padLeft - padRight);
   const getY = (val) => height - padBottom - (val / maxVal) * (height - padTop - padBottom);
 
   // SVG Area Under Actuals
@@ -2525,9 +3030,11 @@ function renderOverviewDemandTrend() {
     `;
   });
 
-  // X-Axis Labels
+  // X-Axis Labels (thin cleanly for dense series)
   let xLabelsSvg = '';
+  const labelStep = Math.max(1, Math.ceil(labels.length / 8));
   labels.forEach((lbl, i) => {
+    if (i % labelStep !== 0 && i !== labels.length - 1) return;
     const x = getX(i);
     xLabelsSvg += `
       <text x="${x}" y="${height - padBottom + 18}" font-size="11" fill="#645e78" text-anchor="middle" font-weight="500" font-family="'Plus Jakarta Sans', sans-serif">${lbl}</text>
@@ -2593,13 +3100,59 @@ function renderOverviewDemandTrend() {
 // Render Right Analytics Panel: Catalog Breakdown Donut & Segmented List
 function renderCatalogBreakdown() {
   const mode = state.catalogBreakdownMode || 'category';
-  const items = mode === 'category'
+  let items = mode === 'category'
     ? catalogBreakdownData.byCategory
     : catalogBreakdownData.byHealth;
 
+  const scopedProds = state.products.filter(p => !state.overviewStorage || state.overviewStorage === 'all' || p.location === state.overviewStorage);
+  if (state.backendConnected && scopedProds.length > 0) {
+    const palette = ['#7c3aed', '#ec4899', '#6366f1', '#10b981', '#f59e0b', '#06b6d4'];
+    const totalCount = scopedProds.length;
+    if (mode === 'category') {
+      const counts = {};
+      const values = {};
+      scopedProds.forEach(p => {
+        counts[p.category] = (counts[p.category] || 0) + 1;
+        values[p.category] = (values[p.category] || 0) + p.onHandValue;
+      });
+      items = Object.keys(counts).map((cat, idx) => ({
+        label: cat,
+        count: counts[cat],
+        pct: Math.round((counts[cat] / totalCount) * 100),
+        value: `$${Math.round(values[cat]).toLocaleString('en-US')}`,
+        color: palette[idx % palette.length],
+      }));
+    } else {
+      const healthBuckets = [
+        { label: 'In Stock', color: '#10b981' },
+        { label: 'Low Stock', color: '#f59e0b' },
+        { label: 'Critical', color: '#ec4899' },
+        { label: 'Out of Stock', color: '#6b7280' },
+      ];
+      items = healthBuckets
+        .map(b => {
+          const matching = scopedProds.filter(p => p.stockStatus === b.label);
+          const val = matching.reduce((a, p) => a + p.onHandValue, 0);
+          return {
+            label: b.label,
+            count: matching.length,
+            pct: Math.round((matching.length / totalCount) * 100),
+            value: `$${Math.round(val).toLocaleString('en-US')}`,
+            color: b.color,
+          };
+        })
+        .filter(x => x.count > 0);
+    }
+  }
+
   const centerValEl = document.getElementById('donutCenterVal');
   const centerLblEl = document.getElementById('donutCenterLbl');
-  if (centerValEl) centerValEl.textContent = mode === 'category' ? '1,420' : '98.2%';
+  if (state.backendConnected && scopedProds.length > 0) {
+    const healthyPct = Math.round((scopedProds.filter(p => p.stockStatus === 'In Stock' || p.stockStatus === 'Overstocked').length / scopedProds.length) * 100);
+    if (centerValEl) centerValEl.textContent = mode === 'category' ? String(scopedProds.length) : `${healthyPct}%`;
+  } else {
+    if (centerValEl) centerValEl.textContent = mode === 'category' ? '1,420' : '98.2%';
+  }
   if (centerLblEl) centerLblEl.textContent = mode === 'category' ? 'Total SKUs' : 'Health Score';
 
   // Render SVG Donut
@@ -2660,7 +3213,19 @@ function renderInventoryActivity() {
   const tbody = document.getElementById('inventoryActivityTableBody');
   if (!tbody) return;
 
-  tbody.innerHTML = recentInventoryActivity.map(act => {
+  let activityRows = recentInventoryActivity;
+  if (state.backendConnected && Array.isArray(state.liveOrders) && state.liveOrders.length > 0) {
+    activityRows = state.liveOrders.slice(0, 6).map(po => ({
+      product: po.product_name,
+      sku: `${po.sku_id} • ${po.order_id}`,
+      type: po.status || 'PO CONFIRMED',
+      badgeType: 'in',
+      qty: Number(po.order_quantity || 0),
+      date: (po.placed_at || '').slice(0, 10),
+    }));
+  }
+
+  tbody.innerHTML = activityRows.map(act => {
     const isPositive = act.qty > 0;
     const qtyClass = isPositive ? 'qty-val-in' : 'qty-val-out';
     const qtySign = isPositive ? `+${act.qty}` : `${act.qty}`;
@@ -2668,16 +3233,16 @@ function renderInventoryActivity() {
     return `
       <tr>
         <td>
-          <div style="font-weight: 600; font-size: 0.78rem;">${act.product}</div>
-          <div style="font-size: 0.7rem; color: var(--text-muted);">${act.sku}</div>
+          <div style="font-weight: 600; font-size: 0.78rem;">${escapeHtml(act.product)}</div>
+          <div style="font-size: 0.7rem; color: var(--text-muted);">${escapeHtml(act.sku)}</div>
         </td>
         <td>
-          <span class="badge-act ${act.badgeType}">${act.type}</span>
+          <span class="badge-act ${act.badgeType}">${escapeHtml(act.type)}</span>
         </td>
         <td>
           <span class="${qtyClass}">${qtySign} units</span>
         </td>
-        <td style="color: #645e78; font-size: 0.72rem;">${act.date}</td>
+        <td style="color: #645e78; font-size: 0.72rem;">${escapeHtml(act.date)}</td>
       </tr>
     `;
   }).join('');
@@ -2688,7 +3253,26 @@ function renderLowStockAlerts() {
   const tbody = document.getElementById('lowStockAlertsTableBody');
   if (!tbody) return;
 
-  tbody.innerHTML = lowStockAlerts.map(alert => {
+  let alerts = lowStockAlerts;
+  if (state.backendConnected && state.products.length > 0) {
+    const atRisk = state.products
+      .filter(p => ['CRITICAL', 'REORDER_NOW', 'LOW_STOCK'].includes(p.reorderStatus) || p.stockStatus !== 'In Stock')
+      .slice(0, 6);
+    if (atRisk.length > 0) {
+      alerts = atRisk.map(p => ({
+        prodId: p.id,
+        product: p.name,
+        sku: p.sku,
+        image: p.image,
+        available: p.onHand,
+        daysLeft: `${p.daysOfStockRemaining ?? '—'}d left`,
+        rop: p.reorderPoint,
+        priority: p.reorderStatus === 'CRITICAL' ? 'Critical' : (p.reorderStatus === 'REORDER_NOW' ? 'High' : 'Low Stock'),
+      }));
+    }
+  }
+
+  tbody.innerHTML = alerts.map(alert => {
     const isCritical = alert.priority === 'Critical';
     const prioClass = isCritical ? 'critical' : 'urgent';
 
@@ -2696,25 +3280,25 @@ function renderLowStockAlerts() {
       <tr>
         <td>
           <div style="display: flex; align-items: center; gap: 0.6rem;">
-            <img src="${alert.image}" alt="${alert.product}" style="width: 30px; height: 30px; border-radius: 8px; object-fit: cover; border: 1px solid rgba(0,0,0,0.08);">
+            <img src="${escapeHtml(alert.image)}" alt="${escapeHtml(alert.product)}" style="width: 30px; height: 30px; border-radius: 8px; object-fit: cover; border: 1px solid rgba(0,0,0,0.08);">
             <div>
-              <div style="font-weight: 600; font-size: 0.78rem;">${alert.product}</div>
-              <div style="font-size: 0.7rem; color: var(--text-muted);">${alert.sku}</div>
+              <div style="font-weight: 600; font-size: 0.78rem;">${escapeHtml(alert.product)}</div>
+              <div style="font-size: 0.7rem; color: var(--text-muted);">${escapeHtml(alert.sku)}</div>
             </div>
           </div>
         </td>
         <td>
           <strong style="color: ${isCritical ? '#e11d48' : '#d97706'};">${alert.available} units</strong>
-          <div style="font-size: 0.68rem; color: #8a85a0;">(${alert.daysLeft})</div>
+          <div style="font-size: 0.68rem; color: #8a85a0;">(${escapeHtml(alert.daysLeft)})</div>
         </td>
         <td>
           <span style="font-size: 0.74rem; color: #433e56;">ROP: ${alert.rop}</span>
         </td>
         <td>
-          <span class="priority-pill ${prioClass}">${alert.priority}</span>
+          <span class="priority-pill ${prioClass}">${escapeHtml(alert.priority)}</span>
         </td>
         <td>
-          <button class="reorder-quick-link" data-id="${alert.prodId}">Reorder</button>
+          <button class="reorder-quick-link" data-id="${escapeHtml(alert.prodId)}">Reorder</button>
         </td>
       </tr>
     `;
@@ -2735,16 +3319,17 @@ function renderLowStockAlerts() {
 // ===================================================================
 
 function getProductReorderPriority(product) {
-  const runway = product.dailyRunRate > 0 ? (product.onHand / product.dailyRunRate) : 99;
-  if (product.onHand <= product.safetyStock || runway < 3.0 || product.stockStatus === 'Critical') {
-    return { priority: 'Critical', runway: runway.toFixed(1), badgeClass: 'critical' };
-  } else if (product.onHand <= product.reorderPoint || runway <= 7.0) {
-    return { priority: 'High', runway: runway.toFixed(1), badgeClass: 'high' };
-  } else if (runway <= 14.0) {
-    return { priority: 'Medium', runway: runway.toFixed(1), badgeClass: 'medium' };
-  } else {
-    return { priority: 'Low', runway: runway.toFixed(1), badgeClass: 'low' };
-  }
+  const runway = product.daysOfStockRemaining != null
+    ? Number(product.daysOfStockRemaining)
+    : (product.dailyRunRate > 0 ? product.onHand / product.dailyRunRate : 99);
+  const mapped = mapBackendPriorityToUi(
+    product.reorderStatus,
+    product.onHand,
+    product.safetyStock,
+    product.reorderPoint,
+    product.dailyRunRate
+  );
+  return { priority: mapped.priority, runway: runway.toFixed(1), badgeClass: mapped.badgeClass };
 }
 
 function initReorderRecommendationsPage() {
@@ -2843,15 +3428,14 @@ function initReorderRecommendationsPage() {
   if (closeFooterBtn) closeFooterBtn.addEventListener('click', closeReorderDetailDrawer);
   if (drawerBackdrop) drawerBackdrop.addEventListener('click', closeReorderDetailDrawer);
 
-  // Drawer Draft PO Button
+  // Drawer Draft PO Button -> Open interactive Purchase Order modal backed by SQLite
   const draftItemPoBtn = document.getElementById('rdCreatePoDraftBtn');
   if (draftItemPoBtn) {
     draftItemPoBtn.addEventListener('click', () => {
       const prod = state.selectedReorderProduct;
       if (!prod) return;
       closeReorderDetailDrawer();
-      openBatchDraftPoModal();
-      showToast(`Draft PO proposed for ${prod.name} (${prod.eoq} units at $${(prod.cost * prod.eoq).toLocaleString()})`);
+      openPurchaseOrderModal(prod);
     });
   }
 
@@ -3428,7 +4012,7 @@ function initFileUploadWorkflow() {
   }
 }
 
-function handleFileUpload(file) {
+async function handleFileUpload(file) {
   const validExtensions = ['.csv', '.xlsx', '.xls'];
   const hasValidExt = validExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
 
@@ -3442,7 +4026,7 @@ function handleFileUpload(file) {
     return;
   }
 
-  showToast(`Uploading and validating ${file.name} (${(file.size / 1024).toFixed(1)} KB)...`);
+  showToast(`Uploading and retraining ML models on ${file.name} (${(file.size / 1024).toFixed(1)} KB)...`);
 
   // Progress workflow step track
   const steps = document.querySelectorAll('.workflow-steps-track .wf-step');
@@ -3453,6 +4037,29 @@ function handleFileUpload(file) {
     if (numEl) numEl.textContent = '✓';
     steps[1].classList.add('active');
     if (dividers[0]) dividers[0].classList.add('active');
+  }
+
+  if (state.backendConnected) {
+    const columnMapping = {};
+    document.querySelectorAll('.mapping-select[data-field-key]').forEach(sel => {
+      if (sel.dataset.fieldKey && sel.value) {
+        columnMapping[sel.dataset.fieldKey] = sel.value;
+      }
+    });
+    try {
+      const res = await uploadDataset(file, Object.keys(columnMapping).length ? columnMapping : null);
+      if (steps.length >= 3) {
+        steps[1].classList.add('completed');
+        steps[2].classList.add('active');
+      }
+      state.forecastCache = {};
+      state.salesHistoryCache = {};
+      await hydrateFromBackend({ silent: true });
+      showToast(`Uploaded ${file.name}: ${Number(res.rows_processed || 0).toLocaleString()} rows synced to SQLite & 4 ML models retrained!`);
+    } catch (err) {
+      showToast(`Upload failed: ${err.message}`);
+    }
+    return;
   }
 
   setTimeout(() => {
@@ -3491,6 +4098,19 @@ function handleFileUpload(file) {
 
     showToast(`Parsed ${recordsParsed.toLocaleString()} records from ${file.name}. Schema validation verified!`);
   }, 1100);
+}
+
+function renderDataManagementLiveStats() {
+  if (!state.backendConnected || !state.dbCounts) return;
+  const kpiTotal = document.getElementById('kpiTotalRecords');
+  if (kpiTotal) {
+    kpiTotal.innerHTML = `${Number(state.dbCounts.daily_sales_count || 0).toLocaleString()} <span class="metric-unit">records</span>`;
+  }
+  const kpiUpdate = document.getElementById('kpiLastUpdate');
+  if (kpiUpdate && state.dbCounts.sales_max_date) {
+    kpiUpdate.innerHTML = `${escapeHtml(state.dbCounts.sales_max_date)} <span class="metric-unit">SQLite</span>`;
+  }
+  renderImportHistoryTable();
 }
 
 function downloadIngestionTemplate() {

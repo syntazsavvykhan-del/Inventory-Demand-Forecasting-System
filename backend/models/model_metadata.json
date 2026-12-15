@@ -1,0 +1,49 @@
+{
+  "mae": 4.9716,
+  "rmse": 6.9341,
+  "wape_percent": 46.55,
+  "tweedie_deviance": 2.3481,
+  "train_samples": 5136,
+  "test_samples": 480,
+  "split_cutoff_date": "2026-09-16",
+  "tweedie_variance_power": 1.5,
+  "lag_features": [
+    1,
+    7,
+    14,
+    28
+  ],
+  "features": [
+    "lag_1",
+    "lag_7",
+    "lag_14",
+    "lag_28",
+    "rolling_mean_7",
+    "rolling_mean_14",
+    "rolling_mean_28",
+    "rolling_std_7",
+    "dayofweek",
+    "day",
+    "month",
+    "is_weekend",
+    "sku_category",
+    "is_promotion"
+  ],
+  "feature_importances": {
+    "lag_1": 74.0,
+    "lag_7": 63.0,
+    "lag_14": 68.0,
+    "lag_28": 134.0,
+    "rolling_mean_7": 103.0,
+    "rolling_mean_14": 174.0,
+    "rolling_mean_28": 173.0,
+    "rolling_std_7": 136.0,
+    "dayofweek": 196.0,
+    "day": 114.0,
+    "month": 198.0,
+    "is_weekend": 22.0,
+    "sku_category": 213.0,
+    "is_promotion": 222.0
+  },
+  "trained_at": "2026-11-15T22:12:18.418120"
+}

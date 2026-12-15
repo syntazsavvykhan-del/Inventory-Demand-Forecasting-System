@@ -14,3 +14,10 @@ npm-debug.log*
 # OS
 .DS_Store
 Thumbs.db
+
+# Python / Backend
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/

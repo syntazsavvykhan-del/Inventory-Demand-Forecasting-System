@@ -1,0 +1,83 @@
+{
+  "evaluated_at": "2026-12-14T22:01:48.135188",
+  "split_cutoff_date": "2026-09-16",
+  "test_days": 60,
+  "test_samples": 480,
+  "train_samples": 5136,
+  "moving_avg_window": 7,
+  "feature_cols": [
+    "lag_1",
+    "lag_7",
+    "lag_14",
+    "lag_28",
+    "rolling_mean_7",
+    "rolling_mean_14",
+    "rolling_mean_28",
+    "rolling_std_7",
+    "dayofweek",
+    "day",
+    "month",
+    "is_weekend",
+    "sku_category",
+    "is_promotion"
+  ],
+  "models": [
+    {
+      "model": "XGBoost (Tweedie)",
+      "mae": 4.9068,
+      "rmse": 6.7454,
+      "wape_percent": 45.95,
+      "description": "XGBoost Regressor with Tweedie objective (power=1.5), max 350 trees (max_depth=6) with early stopping on the same chronological split.",
+      "tweedie_variance_power": 1.5,
+      "n_estimators": 350,
+      "max_depth": 6,
+      "rank_by_wape": 1,
+      "is_best": true
+    },
+    {
+      "model": "Random Forest",
+      "mae": 4.9482,
+      "rmse": 6.8166,
+      "wape_percent": 46.33,
+      "description": "scikit-learn RandomForestRegressor with 200 trees (max_depth=12), trained on the same lag + temporal feature set as LightGBM.",
+      "n_estimators": 200,
+      "max_depth": 12,
+      "rank_by_wape": 2,
+      "is_best": false
+    },
+    {
+      "model": "LightGBM (Tweedie)",
+      "mae": 4.9716,
+      "rmse": 6.9341,
+      "wape_percent": 46.55,
+      "description": "LightGBM Regressor with Tweedie objective (power=1.5). Primary production model with 350 boosted trees, early stopping on the same test split.",
+      "tweedie_variance_power": 1.5,
+      "rank_by_wape": 3,
+      "is_best": false
+    },
+    {
+      "model": "Linear Regression",
+      "mae": 5.0189,
+      "rmse": 7.0419,
+      "wape_percent": 47.0,
+      "description": "Linear regression trained on the same lag and calendar features.",
+      "rank_by_wape": 4,
+      "is_best": false
+    },
+    {
+      "model": "Moving Average (7d)",
+      "mae": 5.3563,
+      "rmse": 7.5732,
+      "wape_percent": 50.16,
+      "description": "Na\u00efve rolling 7-day average of historical demand per SKU. No features, no learning \u2014 serves as a statistical lower-bound benchmark.",
+      "rank_by_wape": 5,
+      "is_best": false
+    }
+  ],
+  "best_model": "XGBoost (Tweedie)",
+  "metric_definitions": {
+    "mae": "Mean Absolute Error \u2014 average absolute prediction error (same units as demand).",
+    "rmse": "Root Mean Squared Error \u2014 penalises large errors more than MAE.",
+    "wape_percent": "Weighted Absolute Percentage Error (%) \u2014 primary ranking metric; scale-independent, robust to low-demand SKUs."
+  }
+}

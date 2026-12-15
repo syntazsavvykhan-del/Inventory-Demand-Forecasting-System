@@ -1,0 +1,82 @@
+[
+  {
+    "sku_id": "SKU-1001",
+    "name": "UltraBook Pro 15-inch",
+    "category": "Laptops",
+    "unit_price": 1299.99,
+    "current_stock": 14,
+    "lead_time_days": 7,
+    "min_order_qty": 10,
+    "base_daily_demand": 5.2
+  },
+  {
+    "sku_id": "SKU-1002",
+    "name": "Ergonomic Wireless Mouse",
+    "category": "Peripherals",
+    "unit_price": 49.99,
+    "current_stock": 65,
+    "lead_time_days": 4,
+    "min_order_qty": 25,
+    "base_daily_demand": 18.5
+  },
+  {
+    "sku_id": "SKU-1003",
+    "name": "RGB Mechanical Keyboard",
+    "category": "Peripherals",
+    "unit_price": 119.99,
+    "current_stock": 18,
+    "lead_time_days": 5,
+    "min_order_qty": 15,
+    "base_daily_demand": 12.0
+  },
+  {
+    "sku_id": "SKU-1004",
+    "name": "34-inch Curved 4K Monitor",
+    "category": "Displays",
+    "unit_price": 549.99,
+    "current_stock": 9,
+    "lead_time_days": 10,
+    "min_order_qty": 5,
+    "base_daily_demand": 4.1
+  },
+  {
+    "sku_id": "SKU-1005",
+    "name": "Noise-Cancelling Headphones",
+    "category": "Audio",
+    "unit_price": 249.99,
+    "current_stock": 28,
+    "lead_time_days": 6,
+    "min_order_qty": 20,
+    "base_daily_demand": 9.4
+  },
+  {
+    "sku_id": "SKU-1006",
+    "name": "USB-C Multiport Hub 7-in-1",
+    "category": "Accessories",
+    "unit_price": 39.99,
+    "current_stock": 110,
+    "lead_time_days": 3,
+    "min_order_qty": 50,
+    "base_daily_demand": 24.0
+  },
+  {
+    "sku_id": "SKU-1007",
+    "name": "Smart Fitness Band Pro",
+    "category": "Wearables",
+    "unit_price": 89.99,
+    "current_stock": 20,
+    "lead_time_days": 5,
+    "min_order_qty": 20,
+    "base_daily_demand": 8.0
+  },
+  {
+    "sku_id": "SKU-1008",
+    "name": "Full HD 1080p Streaming Webcam",
+    "category": "Peripherals",
+    "unit_price": 69.99,
+    "current_stock": 7,
+    "lead_time_days": 4,
+    "min_order_qty": 15,
+    "base_daily_demand": 7.5
+  }
+]

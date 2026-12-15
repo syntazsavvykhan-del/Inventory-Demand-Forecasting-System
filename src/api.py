@@ -7,6 +7,7 @@ reorder suggestions, backtesting, CSV upload, and model retraining.
 from __future__ import annotations
 
 import logging
+import os
 import tempfile
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -44,6 +45,19 @@ logger = logging.getLogger(__name__)
 # Application setup
 # ---------------------------------------------------------------------------
 SUPPORTED_HORIZONS = [7, 14, 30, 60, 90]
+DEFAULT_FRONTEND_ORIGINS = (
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
+)
+
+
+def _get_frontend_origins() -> List[str]:
+    """Return configured browser origins, falling back to local Vite hosts."""
+    configured = os.getenv("FRONTEND_ORIGINS", "")
+    origins = [origin.strip().rstrip("/") for origin in configured.split(",") if origin.strip()]
+    return origins or list(DEFAULT_FRONTEND_ORIGINS)
 
 # Initialize DB (seed if empty)
 init_db(seed_if_empty=True)
@@ -59,8 +73,8 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=_get_frontend_origins(),
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -157,6 +171,23 @@ class OrderPlacementResponse(BaseModel):
     saved_to_db: bool = True
     notes: Optional[str] = None
     message: str
+
+
+class PurchaseOrderRecord(BaseModel):
+    order_id: str
+    sku_id: str
+    product_name: str
+    order_quantity: int
+    unit_price: float
+    total_cost: float
+    lead_time_days: int
+    placed_at: str
+    estimated_delivery_date: str
+    reorder_status_before: Optional[str] = None
+    projected_stock_after: int
+    status: str
+    notes: Optional[str] = None
+    created_at: Optional[str] = None
 
 # ---------------------------------------------------------------------------
 # Helper utilities
@@ -268,7 +299,7 @@ def get_reorder_recommendations(
         raise HTTPException(status_code=500, detail="Reorder calculation error")
 
 @app.post("/api/reorder", response_model=OrderPlacementResponse, tags=["Inventory Reorder"])
-def place_order(request: OrderPlacementRequest):
+def place_reorder(request: OrderPlacementRequest):
     engine = _engine()
     if request.sku_id not in engine.catalog:
         raise HTTPException(status_code=404, detail=f"SKU '{request.sku_id}' not found.")
@@ -317,11 +348,41 @@ def place_order(request: OrderPlacementRequest):
         logger.error(f"Order placement failed: {e}")
         raise HTTPException(status_code=500, detail="Order placement error")
 
+
+@app.get("/api/orders", response_model=List[PurchaseOrderRecord], tags=["Purchase Orders"])
+def list_purchase_orders(
+    sku_id: Optional[str] = Query(None, description="Filter by SKU ID"),
+    limit: int = Query(100, ge=1, le=500, description="Maximum orders to return"),
+):
+    """Return persisted purchase orders, newest first."""
+    return get_purchase_orders(sku_id=sku_id, limit=limit)
+
+
 @app.get("/api/backtest", tags=["Backtest"])
-def backtest_endpoint():
+def run_backtest(
+    sku_id: str,
+    service_level: float = 0.95,
+    lead_time_days: Optional[int] = None,
+    moq: Optional[int] = None,
+    include_daily_series: bool = False,
+):
+    """Evaluate an inventory policy for one SKU using its historical demand."""
+    if not 0.5 <= service_level <= 0.999:
+        raise HTTPException(status_code=422, detail="service_level must be between 0.5 and 0.999.")
     try:
-        result = backtest_inventory()
+        result = backtest_inventory(
+            sku_id=sku_id.strip(),
+            service_level=service_level,
+            lead_time_days=lead_time_days,
+            moq=moq,
+        )
+        if not include_daily_series:
+            for key in ("daily_holding_stock", "daily_sold", "daily_lost", "daily_stockout_flag"):
+                result.pop(key, None)
         return result
+    except ValueError as e:
+        status_code = 404 if "not found" in str(e).lower() else 400
+        raise HTTPException(status_code=status_code, detail=str(e))
     except Exception as e:
         logger.error(f"Backtest failed: {e}")
         raise HTTPException(status_code=500, detail="Backtest error")

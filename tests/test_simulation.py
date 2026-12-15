@@ -179,7 +179,7 @@ class TestBacktestInventory:
             "simulation_start_date", "simulation_end_date", "days_simulated",
             "service_level", "reorder_point", "safety_stock", "order_quantity",
             "lead_time_days", "moq", "initial_stock",
-            "avg_daily_demand", "std_daily_demand",
+            "avg_daily_demand", "std_daily_demand", "lead_time_demand",
             "stockout_rate", "fill_rate", "average_holding_stock",
             "total_orders_placed", "total_units_demanded",
             "estimated_holding_cost", "estimated_ordering_cost",

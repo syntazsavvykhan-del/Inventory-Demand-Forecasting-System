@@ -94,6 +94,13 @@ python src/forecasting.py
 python -m uvicorn src.api:app --host 127.0.0.1 --port 8000 --reload
 ```
 
+### Frontend development access
+
+The API accepts browser requests from Vite's local development and preview servers
+(`http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:4173`, and
+`http://127.0.0.1:4173`). For another frontend host, set `FRONTEND_ORIGINS` to a
+comma-separated list of allowed origins before starting Uvicorn.
+
 ---
 
 ## 📡 API Reference
@@ -163,6 +170,10 @@ python -m uvicorn src.api:app --host 127.0.0.1 --port 8000 --reload
 ### 4. Retrieve Purchase Orders from SQLite
 - **URL**: `GET /api/orders`
 - **Query Params** (optional): `sku_id`, `limit`
+
+### 5. Inventory policy backtest
+- **URL**: `GET /api/backtest`
+- **Query Params**: `sku_id` (required), `service_level`, `lead_time_days`, `moq`, `include_daily_series`
 
 ---
 

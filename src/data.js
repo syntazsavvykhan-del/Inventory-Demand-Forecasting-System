@@ -730,11 +730,11 @@ export const mockImportHistory = [
 
 export const mockMappingFields = [
   { field: 'Date', key: 'date', required: true, desc: 'Transaction or snapshot date (YYYY-MM-DD)', defaultCol: 'transaction_date' },
-  { field: 'SKU ID', key: 'sku', required: true, desc: 'Unique product identifier (e.g. SKU1337262032)', defaultCol: 'sku_id' },
-  { field: 'Product Name', key: 'name', required: true, desc: 'Commercial product title or description', defaultCol: 'product_name' },
-  { field: 'Units Sold', key: 'units_sold', required: false, desc: 'Historical daily sales or order volume', defaultCol: 'units_sold' },
-  { field: 'Current Stock', key: 'on_hand', required: true, desc: 'Available on-hand inventory count', defaultCol: 'current_stock' },
-  { field: 'Unit Cost', key: 'cost', required: false, desc: 'Wholesale contract or purchase cost ($)', defaultCol: 'unit_cost' },
+  { field: 'SKU ID', key: 'sku', required: true, desc: 'Unique catalog product identifier (e.g. SKU-1001)', defaultCol: 'sku_id' },
+  { field: 'Units Sold', key: 'units_sold', required: true, desc: 'Historical daily sales or order volume', defaultCol: 'units_sold' },
+  { field: 'Product Name', key: 'name', required: false, desc: 'Commercial product title (metadata reference)', defaultCol: 'product_name' },
+  { field: 'Current Stock', key: 'on_hand', required: false, desc: 'Updates on-hand catalog inventory balance if present', defaultCol: 'current_stock' },
+  { field: 'Unit Cost', key: 'cost', required: false, desc: 'Unit selling/cost price ($)', defaultCol: 'unit_cost' },
   { field: 'Supplier ID', key: 'supplier', required: false, desc: 'Vendor identifier or manufacturer name', defaultCol: 'supplier' },
   { field: 'Lead Time', key: 'lead_time', required: false, desc: 'Supplier delivery transit lead time (days)', defaultCol: 'lead_time_days' }
 ];

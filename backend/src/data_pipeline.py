@@ -40,7 +40,16 @@ def ensure_pipeline_directories() -> None:
 
 
 def load_catalog_metadata() -> List[Dict[str, Any]]:
-    """Load product catalog dictionary."""
+    """Load product catalog dictionary from SQLite if available, falling back to catalog.json."""
+    try:
+        from src.database import get_catalog_items, DEFAULT_DB_PATH
+        if DEFAULT_DB_PATH.exists():
+            db_items = get_catalog_items()
+            if db_items:
+                return db_items
+    except Exception:
+        pass
+
     if CATALOG_PATH.exists():
         with open(CATALOG_PATH, "r", encoding="utf-8") as f:
             return json.load(f)
@@ -210,6 +219,8 @@ def load_raw_transactions(raw_dir: Optional[Path] = None) -> pd.DataFrame:
 def clean_raw_transactions(
     df: pd.DataFrame,
     catalog: Optional[List[Dict[str, Any]]] = None,
+    require_quantity: bool = False,
+    require_valid_skus: bool = False,
 ) -> pd.DataFrame:
     """Clean raw retail transactions:
 
@@ -222,17 +233,23 @@ def clean_raw_transactions(
     cleaned = df.copy()
 
     # 1. Standardize column names (lowercase, stripped)
-    cleaned.columns = [c.strip().lower() for c in cleaned.columns]
+    cleaned.columns = [str(c).strip().lower() for c in cleaned.columns]
 
     # Map candidate date columns
-    date_col = next((c for c in ["transaction_date", "date", "timestamp", "order_date"] if c in cleaned.columns), None)
+    date_col = next(
+        (c for c in ["transaction_date", "date", "timestamp", "order_date", "date_logged"] if c in cleaned.columns),
+        None,
+    )
     if not date_col:
-        raise ValueError(f"No recognized date column found in raw data. Columns: {list(cleaned.columns)}")
+        raise ValueError(f"Missing required Date column. Found columns: {list(cleaned.columns)}")
 
     # 2. Clean SKU IDs
-    sku_col = next((c for c in ["sku_id", "sku", "product_id", "item_id"] if c in cleaned.columns), None)
+    sku_col = next(
+        (c for c in ["sku_id", "sku", "product_id", "item_id", "item_code", "product_code"] if c in cleaned.columns),
+        None,
+    )
     if not sku_col:
-        raise ValueError(f"No recognized SKU column found in raw data. Columns: {list(cleaned.columns)}")
+        raise ValueError(f"Missing required SKU ID column. Found columns: {list(cleaned.columns)}")
 
     initial_count = len(cleaned)
 
@@ -242,6 +259,22 @@ def clean_raw_transactions(
     cleaned = cleaned[cleaned[sku_col] != ""]
     cleaned = cleaned[cleaned[sku_col] != "NAN"]
 
+    if catalog is None:
+        catalog = load_catalog_metadata()
+    catalog_skus = {str(item["sku_id"]).strip().upper() for item in catalog}
+
+    if require_valid_skus:
+        if cleaned.empty:
+            raise ValueError("No non-empty SKU ID rows found in uploaded file.")
+        unknown_skus = sorted(set(cleaned[sku_col].tolist()) - catalog_skus)
+        if unknown_skus:
+            sample_unknown = ", ".join(unknown_skus[:8])
+            suffix = f" (+{len(unknown_skus) - 8} more)" if len(unknown_skus) > 8 else ""
+            raise ValueError(
+                f"Unknown catalog SKU ID(s): {sample_unknown}{suffix}. "
+                "Ensure every uploaded SKU matches an existing SKU in the catalog."
+            )
+
     # 3. Standardize Dates
     cleaned["standard_date"] = pd.to_datetime(cleaned[date_col], errors="coerce", format="mixed")
     # Drop records where date couldn't be parsed
@@ -250,25 +283,39 @@ def clean_raw_transactions(
         logger.warning(f"Dropping {invalid_dates_count} records with unparseable dates.")
         cleaned = cleaned.dropna(subset=["standard_date"]).copy()
 
+    if cleaned.empty:
+        raise ValueError("No rows with valid parseable dates remained after cleaning.")
+
     cleaned["date"] = cleaned["standard_date"].dt.strftime("%Y-%m-%d")
 
     # 4. Clean Quantity
-    qty_col = next((c for c in ["quantity", "qty", "units", "units_sold", "demand"] if c in cleaned.columns), None)
+    qty_col = next(
+        (c for c in ["quantity", "qty", "units", "units_sold", "quantity_ordered", "volume", "demand"] if c in cleaned.columns),
+        None,
+    )
     if not qty_col:
+        if require_quantity:
+            raise ValueError(
+                f"Missing required Units Sold / Quantity column. Found columns: {list(cleaned.columns)}"
+            )
         cleaned["quantity"] = 1.0
     else:
-        cleaned["quantity"] = pd.to_numeric(cleaned[qty_col], errors="coerce").fillna(1.0)
+        parsed_qty = pd.to_numeric(cleaned[qty_col], errors="coerce")
+        if require_quantity and parsed_qty.isna().all():
+            raise ValueError(f"Column '{qty_col}' contains no valid numeric quantity values.")
+        cleaned["quantity"] = parsed_qty.fillna(1.0)
 
     # In retail transactions, return items have quantity < 0. For sales demand aggregation,
     # returns either offset daily demand or are clipped to avoid negative daily sales.
     # We retain the raw signed quantity so returns offset net purchases, but daily total is clipped >= 0.
 
     # 5. Clean Unit Price (Impute from catalog if missing)
-    if catalog is None:
-        catalog = load_catalog_metadata()
     catalog_prices = {item["sku_id"]: float(item.get("unit_price", 0.0)) for item in catalog}
 
-    price_col = next((c for c in ["unit_price", "price", "item_price", "unit_cost"] if c in cleaned.columns), None)
+    price_col = next(
+        (c for c in ["unit_price", "price", "item_price", "unit_cost", "cost_price", "cogs", "wholesale_price"] if c in cleaned.columns),
+        None,
+    )
     if price_col and price_col in cleaned.columns:
         cleaned["unit_price"] = pd.to_numeric(cleaned[price_col], errors="coerce")
     else:

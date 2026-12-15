@@ -4041,11 +4041,25 @@ async function handleFileUpload(file) {
 
   if (state.backendConnected) {
     const columnMapping = {};
-    document.querySelectorAll('.mapping-select[data-field-key]').forEach(sel => {
-      if (sel.dataset.fieldKey && sel.value) {
-        columnMapping[sel.dataset.fieldKey] = sel.value;
+    document.querySelectorAll('.mapping-select[data-field]').forEach(sel => {
+      const fieldKey = sel.getAttribute('data-field');
+      if (fieldKey && sel.value) {
+        columnMapping[fieldKey] = sel.value;
       }
     });
+    const missingRequired = [
+      ['date', 'Date'],
+      ['sku', 'SKU ID'],
+      ['units_sold', 'Units Sold'],
+    ]
+      .filter(([key]) => !columnMapping[key] || columnMapping[key] === 'none')
+      .map(([, label]) => label);
+
+    if (missingRequired.length > 0) {
+      showToast(`Upload blocked: map required field(s) ${missingRequired.join(', ')} first.`);
+      return;
+    }
+
     try {
       const res = await uploadDataset(file, Object.keys(columnMapping).length ? columnMapping : null);
       if (steps.length >= 3) {
@@ -4114,11 +4128,11 @@ function renderDataManagementLiveStats() {
 }
 
 function downloadIngestionTemplate() {
-  const headers = ["transaction_date", "sku_id", "product_name", "units_sold", "current_stock", "unit_cost", "supplier", "lead_time_days"];
+  const headers = ["transaction_date", "sku_id", "units_sold", "product_name", "current_stock", "unit_cost", "supplier", "lead_time_days"];
   const sampleRows = [
-    ["2026-11-04", "SKU1337262032", "Jaunt 360 Camera", "7", "13", "489.00", "Jaunt VR Optics", "14"],
-    ["2026-11-04", "SKU8839104", "SensTek Industrial Sensor Pod", "5", "24", "145.50", "SensTek", "10"],
-    ["2026-11-04", "SKU9912041", "Apex 4K Drone Gimbal Module", "4", "18", "620.00", "Apex Dynamics", "12"]
+    ["2026-11-16", "SKU-1001", "7", "UltraBook Pro 15-inch", "34", "1299.99", "Apex Dynamics", "7"],
+    ["2026-11-16", "SKU-1002", "19", "Ergonomic Wireless Mouse", "65", "49.99", "SensTek", "4"],
+    ["2026-11-16", "SKU-1003", "13", "RGB Mechanical Keyboard", "48", "119.99", "HyperGear", "5"]
   ];
 
   const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...sampleRows.map(r => r.join(','))].join('\n');
@@ -4140,13 +4154,15 @@ function initDataMappingWorkspace() {
   const autoDetectBtn = document.getElementById('autoDetectColsBtn');
   const resetBtn = document.getElementById('resetMappingBtn');
   const startValidationBtn = document.getElementById('startValidationBtn');
+  const requiredFields = ['date', 'sku', 'units_sold'];
 
   mappingSelects.forEach(sel => {
     sel.addEventListener('change', () => {
       const fieldKey = sel.getAttribute('data-field');
       const val = sel.value;
-      const statusPill = document.getElementById(`status-map-${fieldKey}`);
-      const isRequired = ['date', 'sku', 'name', 'on_hand'].includes(fieldKey);
+      const statusId = `status-map-${fieldKey === 'units_sold' ? 'units-sold' : (fieldKey === 'on_hand' ? 'on-hand' : (fieldKey === 'lead_time' ? 'lead-time' : fieldKey))}`;
+      const statusPill = document.getElementById(statusId);
+      const isRequired = requiredFields.includes(fieldKey);
 
       if (statusPill) {
         if (val !== 'none') {
@@ -4183,7 +4199,8 @@ function initDataMappingWorkspace() {
         if (defaultMap[fieldKey]) {
           sel.value = defaultMap[fieldKey];
         }
-        const statusPill = document.getElementById(`status-map-${fieldKey}`);
+        const statusId = `status-map-${fieldKey === 'units_sold' ? 'units-sold' : (fieldKey === 'on_hand' ? 'on-hand' : (fieldKey === 'lead_time' ? 'lead-time' : fieldKey))}`;
+        const statusPill = document.getElementById(statusId);
         if (statusPill) {
           statusPill.textContent = 'Mapped ✓';
           statusPill.className = 'map-status-pill mapped';
@@ -4199,8 +4216,9 @@ function initDataMappingWorkspace() {
       mappingSelects.forEach(sel => {
         sel.value = 'none';
         const fieldKey = sel.getAttribute('data-field');
-        const statusPill = document.getElementById(`status-map-${fieldKey}`);
-        const isRequired = ['date', 'sku', 'name', 'on_hand'].includes(fieldKey);
+        const statusId = `status-map-${fieldKey === 'units_sold' ? 'units-sold' : (fieldKey === 'on_hand' ? 'on-hand' : (fieldKey === 'lead_time' ? 'lead-time' : fieldKey))}`;
+        const statusPill = document.getElementById(statusId);
+        const isRequired = requiredFields.includes(fieldKey);
         if (statusPill) {
           if (isRequired) {
             statusPill.textContent = 'Missing *';
@@ -4220,14 +4238,12 @@ function initDataMappingWorkspace() {
     startValidationBtn.addEventListener('click', () => {
       const dateVal = document.getElementById('map-date')?.value;
       const skuVal = document.getElementById('map-sku')?.value;
-      const nameVal = document.getElementById('map-name')?.value;
-      const onHandVal = document.getElementById('map-on-hand')?.value;
+      const unitsSoldVal = document.getElementById('map-units-sold')?.value;
 
       const missingRequired = [];
       if (!dateVal || dateVal === 'none') missingRequired.push('Date');
       if (!skuVal || skuVal === 'none') missingRequired.push('SKU ID');
-      if (!nameVal || nameVal === 'none') missingRequired.push('Product Name');
-      if (!onHandVal || onHandVal === 'none') missingRequired.push('Current Stock');
+      if (!unitsSoldVal || unitsSoldVal === 'none') missingRequired.push('Units Sold');
 
       if (missingRequired.length > 0) {
         showToast(`Cannot proceed: Required field(s) unmapped: ${missingRequired.join(', ')}.`);
@@ -4255,19 +4271,24 @@ function initDataMappingWorkspace() {
 }
 
 function updateMappingSummary() {
-  const requiredKeys = ['date', 'sku', 'name', 'on_hand'];
-  const optionalKeys = ['units_sold', 'cost', 'supplier', 'lead_time'];
+  const requiredKeys = ['date', 'sku', 'units_sold'];
+  const optionalKeys = ['name', 'on_hand', 'cost', 'supplier', 'lead_time'];
+
+  const elFor = (k) => {
+    const idSuffix = k === 'units_sold' ? 'units-sold' : (k === 'on_hand' ? 'on-hand' : (k === 'lead_time' ? 'lead-time' : k));
+    return document.getElementById(`map-${idSuffix}`);
+  };
 
   let mappedRequired = 0;
   let mappedOptional = 0;
 
   requiredKeys.forEach(k => {
-    const el = document.getElementById(`map-${k === 'on_hand' ? 'on-hand' : k}`);
+    const el = elFor(k);
     if (el && el.value !== 'none') mappedRequired++;
   });
 
   optionalKeys.forEach(k => {
-    const el = document.getElementById(`map-${k.replace('_', '-')}`);
+    const el = elFor(k);
     if (el && el.value !== 'none') mappedOptional++;
   });
 
@@ -4275,20 +4296,20 @@ function updateMappingSummary() {
   const validateBtn = document.getElementById('startValidationBtn');
 
   if (summaryWrap) {
-    if (mappedRequired === 4) {
+    if (mappedRequired === 3) {
       summaryWrap.innerHTML = `
         <span class="mf-status-dot" style="background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.4);"></span>
-        <span><strong>All 4 required fields</strong> and ${mappedOptional} optional fields mapped successfully.</span>
+        <span><strong>All 3 required fields</strong> and ${mappedOptional} optional fields mapped successfully.</span>
       `;
       if (validateBtn) {
         validateBtn.style.opacity = '1';
         validateBtn.style.cursor = 'pointer';
       }
     } else {
-      const missingCount = 4 - mappedRequired;
+      const missingCount = 3 - mappedRequired;
       summaryWrap.innerHTML = `
         <span class="mf-status-dot" style="background: #f43f5e; box-shadow: 0 0 8px rgba(244, 63, 94, 0.4);"></span>
-        <span style="color: #be123c;"><strong>Warning:</strong> ${missingCount} required field(s) unmapped. Date, SKU, Product Name, and Current Stock are required.</span>
+        <span style="color: #be123c;"><strong>Warning:</strong> ${missingCount} required field(s) unmapped. Date, SKU ID, and Units Sold are required.</span>
       `;
     }
   }

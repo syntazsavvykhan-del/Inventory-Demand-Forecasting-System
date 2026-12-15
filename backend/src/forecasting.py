@@ -313,12 +313,26 @@ def chronological_train_test_split(
 
     The last `test_days` of historical records are held out as the test set.
     """
+    df = df.copy()
     df["date"] = pd.to_datetime(df["date"])
+    if df.empty:
+        raise ValueError("Cannot split an empty feature dataframe.")
+
+    min_date = df["date"].min()
     max_date = df["date"].max()
-    split_cutoff = max_date - pd.Timedelta(days=test_days)
+    total_span_days = max(1, int((max_date - min_date).days))
+    effective_test_days = test_days
+    if total_span_days <= test_days + 5:
+        effective_test_days = max(2, total_span_days // 4)
+
+    split_cutoff = max_date - pd.Timedelta(days=effective_test_days)
 
     train_df = df[df["date"] <= split_cutoff].copy()
     test_df = df[df["date"] > split_cutoff].copy()
+    if train_df.empty or test_df.empty:
+        raise ValueError(
+            f"Insufficient date span ({total_span_days} days) for chronological train/test split."
+        )
 
     split_date_str = split_cutoff.strftime("%Y-%m-%d")
     logger.info(

@@ -2593,7 +2593,7 @@
               <div class="upload-format-specs">
                 <span class="spec-pill">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-                  Accepted Formats: CSV, XLSX
+                  Accepted Formats: CSV, XLSX, XLS
                 </span>
                 <span class="spec-pill">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
@@ -2611,7 +2611,7 @@
               <div class="upload-template-row">
                 <span class="template-caption">Need a starting reference?</span>
                 <button class="template-download-link" id="downloadTemplateBtn">
-                  Download Standard Ingestion Template (.CSV / .XLSX)
+                  Download Standard Ingestion Template (.CSV)
                 </button>
               </div>
             </div>
@@ -2666,6 +2666,7 @@
                     <td>
                       <select class="mapping-select" id="map-date" data-field="date">
                         <option value="transaction_date" selected>transaction_date</option>
+                        <option value="date">date</option>
                         <option value="order_date">order_date</option>
                         <option value="timestamp">timestamp</option>
                         <option value="date_logged">date_logged</option>
@@ -2684,11 +2685,13 @@
                       </div>
                     </td>
                     <td><span class="field-req-badge required">Required</span></td>
-                    <td class="field-desc-cell">Unique item identifier code (e.g. SKU1337262032)</td>
+                    <td class="field-desc-cell">Unique catalog item code (e.g. SKU-1001)</td>
                     <td>
                       <select class="mapping-select" id="map-sku" data-field="sku">
                         <option value="sku_id" selected>sku_id</option>
                         <option value="sku">sku</option>
+                        <option value="product_id">product_id</option>
+                        <option value="item_id">item_id</option>
                         <option value="item_code">item_code</option>
                         <option value="product_code">product_code</option>
                         <option value="none">[Skip / Not in file]</option>
@@ -2697,16 +2700,39 @@
                     <td><span class="map-status-pill mapped" id="status-map-sku">Mapped ✓</span></td>
                   </tr>
 
-                  <!-- Row 3: Product Name (Required) -->
+                  <!-- Row 3: Units Sold (Required) -->
                   <tr>
                     <td>
                       <div class="field-name-wrap">
-                        <strong class="field-title">Product Name</strong>
+                        <strong class="field-title">Units Sold</strong>
                         <span class="req-star">*</span>
                       </div>
                     </td>
                     <td><span class="field-req-badge required">Required</span></td>
-                    <td class="field-desc-cell">Commercial product title or catalog description</td>
+                    <td class="field-desc-cell">Historical daily sales quantity or units sold</td>
+                    <td>
+                      <select class="mapping-select" id="map-units-sold" data-field="units_sold">
+                        <option value="units_sold" selected>units_sold</option>
+                        <option value="quantity">quantity</option>
+                        <option value="quantity_ordered">quantity_ordered</option>
+                        <option value="qty">qty</option>
+                        <option value="volume">volume</option>
+                        <option value="demand">demand</option>
+                        <option value="none">[Skip / Not in file]</option>
+                      </select>
+                    </td>
+                    <td><span class="map-status-pill mapped" id="status-map-units-sold">Mapped ✓</span></td>
+                  </tr>
+
+                  <!-- Row 4: Product Name (Optional) -->
+                  <tr>
+                    <td>
+                      <div class="field-name-wrap">
+                        <strong class="field-title">Product Name</strong>
+                      </div>
+                    </td>
+                    <td><span class="field-req-badge optional">Optional</span></td>
+                    <td class="field-desc-cell">Commercial product title (catalog metadata reference)</td>
                     <td>
                       <select class="mapping-select" id="map-name" data-field="name">
                         <option value="product_name" selected>product_name</option>
@@ -2718,37 +2744,15 @@
                     <td><span class="map-status-pill mapped" id="status-map-name">Mapped ✓</span></td>
                   </tr>
 
-                  <!-- Row 4: Units Sold (Optional) -->
-                  <tr>
-                    <td>
-                      <div class="field-name-wrap">
-                        <strong class="field-title">Units Sold</strong>
-                      </div>
-                    </td>
-                    <td><span class="field-req-badge optional">Optional</span></td>
-                    <td class="field-desc-cell">Historical daily order volume or quantity sold</td>
-                    <td>
-                      <select class="mapping-select" id="map-units-sold" data-field="units_sold">
-                        <option value="units_sold" selected>units_sold</option>
-                        <option value="quantity_ordered">quantity_ordered</option>
-                        <option value="qty">qty</option>
-                        <option value="volume">volume</option>
-                        <option value="none">[Skip / Not in file]</option>
-                      </select>
-                    </td>
-                    <td><span class="map-status-pill mapped" id="status-map-units-sold">Mapped ✓</span></td>
-                  </tr>
-
-                  <!-- Row 5: Current Stock (Required) -->
+                  <!-- Row 5: Current Stock (Optional) -->
                   <tr>
                     <td>
                       <div class="field-name-wrap">
                         <strong class="field-title">Current Stock</strong>
-                        <span class="req-star">*</span>
                       </div>
                     </td>
-                    <td><span class="field-req-badge required">Required</span></td>
-                    <td class="field-desc-cell">On-hand inventory balance across regional hubs</td>
+                    <td><span class="field-req-badge optional">Optional</span></td>
+                    <td class="field-desc-cell">Updates on-hand catalog inventory balance if present</td>
                     <td>
                       <select class="mapping-select" id="map-on-hand" data-field="on_hand">
                         <option value="current_stock" selected>current_stock</option>
@@ -2831,7 +2835,7 @@
             <div class="mapping-footer-bar">
               <div class="mf-summary">
                 <span class="mf-status-dot"></span>
-                <span><strong>All 4 required fields</strong> and 4 optional fields mapped successfully.</span>
+                <span><strong>All 3 required fields</strong> and 5 optional fields mapped successfully.</span>
               </div>
               <button class="btn-validate-ingest" id="startValidationBtn">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>

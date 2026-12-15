@@ -2,7 +2,26 @@
 // StockWise Intelligence — Backend API Client & DTO Mappers
 // ===================================================================
 
-const API_BASE = (typeof window !== 'undefined' && window.__STOCKWISE_API_BASE__) || '/api';
+function resolveApiBase() {
+  const envUrl =
+    typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_BASE_URL
+      ? String(import.meta.env.VITE_API_BASE_URL).trim()
+      : '';
+
+  if (envUrl) {
+    const clean = envUrl.replace(/\/+$/, '');
+    return clean.endsWith('/api') ? clean : `${clean}/api`;
+  }
+
+  if (typeof window !== 'undefined' && window.__STOCKWISE_API_BASE__) {
+    const winClean = String(window.__STOCKWISE_API_BASE__).trim().replace(/\/+$/, '');
+    return winClean.endsWith('/api') ? winClean : `${winClean}/api`;
+  }
+
+  return '/api';
+}
+
+const API_BASE = resolveApiBase();
 
 async function requestJson(path, options = {}) {
   const url = `${API_BASE}${path}`;

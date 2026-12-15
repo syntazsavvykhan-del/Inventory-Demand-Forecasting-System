@@ -25,6 +25,7 @@ from pydantic import BaseModel, Field
 # Direct imports – no try/except blocks
 from src.forecasting import (
     ForecastEngine,
+    PROCESSED_DATA_PATH,
     train_model,
     benchmark_models,
 )
@@ -34,6 +35,7 @@ from src.database import (
     create_catalog_item,
     update_catalog_item,
     seed_daily_sales_from_df,
+    get_daily_sales_dataframe,
     save_purchase_order,
     get_purchase_orders,
     get_purchase_order_by_id,
@@ -43,7 +45,11 @@ from src.database import (
     DEFAULT_DB_PATH,
 )
 from src.simulation import backtest_inventory
-from src.data_pipeline import run_pipeline
+from src.data_pipeline import (
+    aggregate_continuous_daily_matrix,
+    clean_raw_transactions,
+    load_catalog_metadata,
+)
 
 # ---------------------------------------------------------------------------
 # Logging configuration
@@ -64,10 +70,22 @@ DEFAULT_FRONTEND_ORIGINS = (
 
 
 def _get_frontend_origins() -> List[str]:
-    """Return configured browser origins, falling back to local Vite hosts."""
-    configured = os.getenv("FRONTEND_ORIGINS", "")
-    origins = [origin.strip().rstrip("/") for origin in configured.split(",") if origin.strip()]
-    return origins or list(DEFAULT_FRONTEND_ORIGINS)
+    """Return allowed CORS origins, combining defaults with FRONTEND_ORIGINS / FRONTEND_ORIGIN."""
+    raw_values = ",".join(
+        val for val in (os.getenv("FRONTEND_ORIGINS", ""), os.getenv("FRONTEND_ORIGIN", "")) if val
+    )
+    configured = [origin.strip().rstrip("/") for origin in raw_values.split(",") if origin.strip()]
+    merged: List[str] = []
+    for origin in [*DEFAULT_FRONTEND_ORIGINS, *configured]:
+        if origin not in merged:
+            merged.append(origin)
+    return merged
+
+
+def _get_frontend_origin_regex() -> Optional[str]:
+    """Return optional regex for dynamic preview domains (e.g. Vercel preview URLs)."""
+    val = os.getenv("FRONTEND_ORIGIN_REGEX", "").strip()
+    return val or None
 
 # Initialize DB (seed if empty)
 init_db(seed_if_empty=True)
@@ -84,6 +102,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_get_frontend_origins(),
+    allow_origin_regex=_get_frontend_origin_regex(),
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -597,56 +616,154 @@ async def upload_csv(
     filename = Path(file.filename or "").name
     lower_name = filename.lower()
     if not (lower_name.endswith(".csv") or lower_name.endswith(".xlsx") or lower_name.endswith(".xls")):
-        raise HTTPException(status_code=400, detail="Only CSV or Excel (.xlsx/.xls) files are accepted.")
+        raise HTTPException(status_code=400, detail="Only CSV or Excel (.xlsx, .xls) files are accepted.")
+
     raw_dir = Path(__file__).resolve().parent.parent / "data" / "raw"
     raw_dir.mkdir(parents=True, exist_ok=True)
     dest_path = raw_dir / filename
+
     try:
         content = await file.read()
         if not content:
             raise HTTPException(status_code=400, detail="Uploaded file is empty.")
-        dest_path.write_bytes(content)
 
-        if lower_name.endswith(".xlsx") or lower_name.endswith(".xls"):
+        if lower_name.endswith(".xlsx"):
             uploaded_df = pd.read_excel(io.BytesIO(content), engine="openpyxl")
+        elif lower_name.endswith(".xls"):
+            uploaded_df = pd.read_excel(io.BytesIO(content), engine="xlrd")
         else:
             uploaded_df = pd.read_csv(io.BytesIO(content), dtype=str)
 
+        if uploaded_df.empty:
+            raise HTTPException(status_code=400, detail="Uploaded file contains no data rows.")
+
+        # Apply and validate user-supplied column mapping
         if column_mapping:
             try:
                 mapping = json.loads(column_mapping)
-                if isinstance(mapping, dict):
-                    rename_map = {}
-                    canonical = {
-                        "date": "transaction_date",
-                        "sku": "sku_id",
-                        "units_sold": "quantity",
-                        "cost": "unit_price",
-                    }
-                    for key, source_col in mapping.items():
-                        if key in canonical and source_col in uploaded_df.columns and canonical[key] not in uploaded_df.columns:
-                            rename_map[source_col] = canonical[key]
-                    if rename_map:
-                        uploaded_df = uploaded_df.rename(columns=rename_map)
-            except Exception:
-                logger.warning("Ignoring invalid column_mapping JSON payload")
+            except Exception as exc:
+                raise HTTPException(status_code=400, detail=f"Invalid column_mapping JSON: {exc}")
+            if not isinstance(mapping, dict):
+                raise HTTPException(status_code=400, detail="column_mapping must be a JSON object.")
 
-        csv_name = f"{Path(filename).stem}.csv"
-        with tempfile.TemporaryDirectory(prefix="upload_", dir=raw_dir) as upload_dir:
-            uploaded_df.to_csv(Path(upload_dir, csv_name), index=False)
-            df = run_pipeline(raw_dir=Path(upload_dir))
+            required_mapping_keys = {"date": "Date", "sku": "SKU ID", "units_sold": "Units Sold"}
+            missing_mapped = [
+                label for key, label in required_mapping_keys.items()
+                if str(mapping.get(key, "")).strip().lower() == "none"
+            ]
+            if missing_mapped:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Required mapping field(s) cannot be skipped: {', '.join(missing_mapped)}.",
+                )
+
+            canonical_cols = {
+                "date": "transaction_date",
+                "sku": "sku_id",
+                "units_sold": "quantity",
+                "cost": "unit_price",
+                "on_hand": "current_stock",
+                "lead_time": "lead_time_days",
+                "supplier": "supplier",
+                "name": "product_name",
+            }
+            col_lookup = {str(c).strip().lower(): c for c in uploaded_df.columns}
+            rename_map: Dict[str, str] = {}
+            for key, source_col in mapping.items():
+                if key not in canonical_cols or not source_col:
+                    continue
+                src_clean = str(source_col).strip()
+                if src_clean.lower() == "none":
+                    continue
+                matched_actual = col_lookup.get(src_clean.lower())
+                target_col = canonical_cols[key]
+                if matched_actual and target_col not in {str(c).strip().lower() for c in uploaded_df.columns}:
+                    rename_map[matched_actual] = target_col
+            if rename_map:
+                uploaded_df = uploaded_df.rename(columns=rename_map)
+
+        catalog = load_catalog_metadata()
+        cleaned_df = clean_raw_transactions(
+            uploaded_df,
+            catalog=catalog,
+            require_quantity=True,
+            require_valid_skus=True,
+        )
+
+        # Restrict daily matrix aggregation to the SKUs present in the validated upload
+        uploaded_skus = set(cleaned_df["sku_id"].unique().tolist())
+        matched_catalog = [c for c in catalog if str(c["sku_id"]).strip().upper() in uploaded_skus]
+        df = aggregate_continuous_daily_matrix(cleaned_df, catalog=matched_catalog)
 
         if df.empty or float(df["demand"].sum()) <= 0:
             raise HTTPException(
                 status_code=400,
-                detail="The file produced no positive demand for SKUs in the current catalog. Check its SKU IDs and sales columns.",
+                detail="The uploaded dataset produced zero positive demand. Check quantities and SKU IDs.",
             )
 
-        # Persist processed daily sales into SQLite daily_sales
+        # Persist raw file only after validation succeeds
+        dest_path.write_bytes(content)
+
+        # Optional catalog metadata sync when current_stock / unit_price / lead_time / supplier are present
+        norm_df = uploaded_df.copy()
+        norm_df.columns = [str(c).strip().lower() for c in norm_df.columns]
+        sku_col = next(
+            (c for c in ["sku_id", "sku", "product_id", "item_id", "item_code", "product_code"] if c in norm_df.columns),
+            None,
+        )
+        if sku_col:
+            norm_df[sku_col] = norm_df[sku_col].astype(str).str.strip().str.upper()
+            price_col = next(
+                (c for c in ["unit_price", "price", "item_price", "unit_cost", "cost_price", "cogs", "wholesale_price"] if c in norm_df.columns),
+                None,
+            )
+            stock_col = next(
+                (c for c in ["current_stock", "on_hand_qty", "stock_balance", "available_units"] if c in norm_df.columns),
+                None,
+            )
+            lead_col = next(
+                (c for c in ["lead_time_days", "lead_days", "delivery_window", "sla_days"] if c in norm_df.columns),
+                None,
+            )
+            sup_col = next(
+                (c for c in ["supplier", "vendor_id", "vendor_name", "manufacturer"] if c in norm_df.columns),
+                None,
+            )
+            if any([price_col, stock_col, lead_col, sup_col]):
+                for sku_val in uploaded_skus:
+                    sku_rows = norm_df[norm_df[sku_col] == sku_val]
+                    if sku_rows.empty:
+                        continue
+                    last_row = sku_rows.iloc[-1]
+                    kwargs: Dict[str, Any] = {}
+                    if stock_col and pd.notna(pd.to_numeric(last_row[stock_col], errors="coerce")):
+                        kwargs["current_stock"] = int(float(last_row[stock_col]))
+                    if price_col and pd.notna(pd.to_numeric(last_row[price_col], errors="coerce")):
+                        val = float(last_row[price_col])
+                        if val > 0:
+                            kwargs["unit_price"] = val
+                    if lead_col and pd.notna(pd.to_numeric(last_row[lead_col], errors="coerce")):
+                        val = int(float(last_row[lead_col]))
+                        if val >= 1:
+                            kwargs["lead_time_days"] = val
+                    if sup_col and pd.notna(last_row[sup_col]) and str(last_row[sup_col]).strip():
+                        kwargs["supplier"] = str(last_row[sup_col]).strip()
+                    if kwargs:
+                        update_catalog_item(sku_val, **kwargs)
+
+        # Upsert processed daily sales into SQLite and export combined history for model retraining
         db_synced_rows = seed_daily_sales_from_df(df)
+        combined_sales = get_daily_sales_dataframe()
+        PROCESSED_DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
+        if combined_sales is not None and not combined_sales.empty:
+            combined_sales.to_csv(PROCESSED_DATA_PATH, index=False)
+        else:
+            df.to_csv(PROCESSED_DATA_PATH, index=False)
+    except HTTPException:
+        raise
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
-        if isinstance(e, HTTPException):
-            raise e
         logger.exception("File upload or processing failed")
         raise HTTPException(status_code=400, detail=f"File processing failed: {e}")
 
@@ -661,7 +778,7 @@ async def upload_csv(
     import_rec = save_import_record({
         "import_id": f"imp-{uuid4().hex[:6].upper()}",
         "file_name": filename,
-        "file_type": "XLSX" if (lower_name.endswith(".xlsx") or lower_name.endswith(".xls")) else "CSV",
+        "file_type": "XLSX" if lower_name.endswith(".xlsx") else ("XLS" if lower_name.endswith(".xls") else "CSV"),
         "imported_at": datetime.now().strftime("%b %d, %Y, %H:%M"),
         "records_processed": len(df),
         "successful_records": db_synced_rows,
@@ -669,7 +786,7 @@ async def upload_csv(
         "status": "Completed",
         "user_name": "Kunal Agarwal",
         "file_size_label": size_label,
-        "details": {"saved_path": str(dest_path)},
+        "details": {"saved_path": str(dest_path), "skus": sorted(uploaded_skus)},
     })
 
     return {
@@ -677,11 +794,12 @@ async def upload_csv(
         "saved_path": str(dest_path),
         "rows_processed": len(df),
         "db_rows_synced": db_synced_rows,
+        "skus_validated": sorted(uploaded_skus),
         "import_record": import_rec,
         "models_trained": ["lightgbm", "random_forest", "xgboost", "linear_regression"],
         "lightgbm_metrics": lgbm_metrics,
         "benchmark_results": benchmark_results,
-        "message": "Dataset processed, synced to SQLite, and all four forecast models were retrained.",
+        "message": "Dataset validated, synced to SQLite, and all four forecast models were retrained and reloaded.",
     }
 
 @app.post("/api/retrain", tags=["Model Management"])

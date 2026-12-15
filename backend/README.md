@@ -25,14 +25,15 @@ Production-grade demand forecasting and replenishment management service built w
    - **Multi-Horizon Forecasting**: Native recursive multi-step forecasting for **7, 14, 30, 60, and 90-day horizons** with **95% Confidence Intervals** ($Z = 1.96$) accounting for step-dependent uncertainty.
 
 4. **FastAPI Endpoints (`src/api.py`)**:
-   - `GET /api/catalog`: List catalog items with stock levels, pricing, and 30-day demand velocity.
-   - `GET /api/forecast/{sku_id}`: Multi-step demand forecast (supports 7, 14, 30, 60, 90-day horizons) with 95% confidence intervals.
-   - `GET /api/reorder`: Supply chain safety stock, reorder point (ROP), urgency, and suggested replenishment quantities.
-   - `POST /api/reorder`: Place replenishment orders and **save generated Purchase Orders (POs) directly into SQLite (`stockwise.db`)**.
-   - `GET /api/orders`: Query historical Purchase Orders stored in SQLite.
-   - `GET /api/health`: Health status, SQLite database connection info, and model metrics.
-   - `POST /api/upload`: Process an uploaded CSV, retrain all four forecasting models, and reload them in memory.
-   - `POST /api/retrain`: Retrain all four forecasting models from the current processed dataset.
+    - `GET /api/catalog` & `POST /api/catalog` & `PATCH /api/catalog/{sku_id}`: List, create, and update SKU inventory in SQLite.
+    - `GET /api/forecast/{sku_id}` & `GET /api/sales-history/{sku_id}`: Multi-step ML demand forecast (7, 14, 30, 60, 90-day horizons) with 95% confidence intervals and trailing SQLite sales history.
+    - `GET /api/benchmarks`: Ranked evaluation metrics across XGBoost (Tweedie), Random Forest, LightGBM (Tweedie), Linear Regression, and 7-day Moving Average.
+    - `GET /api/reorder` & `POST /api/reorder`: Supply chain safety stock, reorder point (ROP), urgency, suggested replenishment quantities, and SQLite PO persistence.
+    - `GET /api/orders`: Query historical Purchase Orders stored in SQLite.
+    - `GET /api/overview`: Aggregated catalog KPIs, sales trends, recent POs, and low-stock alerts.
+    - `GET /api/health`: Health status, SQLite database connection info, and model metrics.
+    - `POST /api/upload` & `GET /api/imports`: Validate `.csv`/`.xlsx`/`.xls` uploads + column mapping + catalog SKU IDs, sync `daily_sales` to SQLite, retrain and reload all four forecasting models, and list import history.
+    - `POST /api/retrain`: Retrain all four forecasting models from the current processed dataset.
    - Interactive Swagger docs at `http://127.0.0.1:8000/docs`.
 
 ---
@@ -69,7 +70,7 @@ backend/
 ### 1. Requirements
 
 - Python 3.10+
-- Dependencies: `pandas`, `numpy`, `scikit-learn`, `lightgbm`, `fastapi`, `uvicorn`, `joblib`
+- Dependencies: `pandas`, `numpy`, `scikit-learn==1.9.1`, `lightgbm`, `xgboost`, `fastapi`, `uvicorn`, `joblib`, `openpyxl`, `xlrd`, `python-multipart`, `pytest`
 
 ```bash
 pip install -r requirements.txt
@@ -94,12 +95,14 @@ python src/forecasting.py
 python -m uvicorn src.api:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-### Frontend development access
+### Frontend & Deployment Access (CORS)
 
-The API accepts browser requests from Vite's local development and preview servers
-(`http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:4173`, and
-`http://127.0.0.1:4173`). For another frontend host, set `FRONTEND_ORIGINS` to a
-comma-separated list of allowed origins before starting Uvicorn.
+The API always allows local Vite development and preview servers (`http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:4173`, `http://127.0.0.1:4173`).
+For deployed frontends (such as Vercel), set `FRONTEND_ORIGINS` (comma-separated) and optionally `FRONTEND_ORIGIN_REGEX` before starting Uvicorn (see `.env.example`):
+
+```bash
+FRONTEND_ORIGINS=https://your-stockwise-frontend.vercel.app
+```
 
 ---
 

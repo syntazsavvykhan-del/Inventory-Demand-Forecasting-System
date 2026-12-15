@@ -41,7 +41,7 @@ const state = {
   selectedProductForPo: mockProducts[0],
   forecastActiveSkuId: mockProducts[0].id,
   forecastPeriodDays: 30,
-  forecastModel: 'ensemble',
+  forecastModel: 'xgboost',
   forecastGranularity: 'daily',
   showConfidenceBand: true,
   forecastTableSearch: '',
@@ -1874,7 +1874,14 @@ function renderFullForecastingWorkspace() {
 
   // Model-specific accuracy modifier
   const activeBenchmark = forecastingModelBenchmarks.find(m => m.id === state.forecastModel) || forecastingModelBenchmarks[0];
-  const modelLift = state.forecastModel === 'ensemble' ? 1.0 : (state.forecastModel === 'deepar' ? 1.02 : (state.forecastModel === 'arima' ? 0.98 : 0.94));
+  const modelLiftById = {
+    xgboost: 1.0,
+    random_forest: 1.01,
+    lightgbm: 0.99,
+    linear_regression: 0.98,
+    moving_average_7d: 0.96,
+  };
+  const modelLift = modelLiftById[state.forecastModel] ?? 1.0;
 
   const effectiveDailyRate = Math.max(1, (product.dailyRunRate * 1.18 * promoMult * modelLift));
   const totalForecastDemand = Math.round(effectiveDailyRate * horizon);
@@ -2186,7 +2193,7 @@ function renderMainForecastingChart(product, effectiveDailyRate, horizon, promoM
       }
 
       const activeModelObj = forecastingModelBenchmarks.find(m => m.id === state.forecastModel);
-      document.getElementById('ttModel').textContent = activeModelObj ? activeModelObj.name.split('(')[0] : 'Ensemble';
+      document.getElementById('ttModel').textContent = activeModelObj ? activeModelObj.name.split('(')[0] : 'XGBoost';
     }
   };
 

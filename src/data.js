@@ -488,48 +488,59 @@ export const lowStockAlerts = [
 
 export const forecastingModelBenchmarks = [
   {
-    id: 'ensemble',
-    name: 'Ensemble (Prophet + LightGBM)',
+    id: 'xgboost',
+    name: 'XGBoost (Tweedie)',
     tag: 'Recommended ★',
-    wape: '5.8%',
-    mae: '3.42 units',
-    rmse: '5.14 units',
-    latency: '14 ms',
-    status: 'Active In Production',
+    wape: '45.95%',
+    mae: '4.91 units',
+    rmse: '6.75 units',
+    latency: 'Not measured',
+    status: 'Best validation WAPE',
     confidenceBand: '95% CI'
   },
   {
-    id: 'deepar',
-    name: 'DeepAR Recurrent Neural Network',
-    tag: 'Deep Learning',
-    wape: '6.9%',
-    mae: '4.10 units',
-    rmse: '6.02 units',
-    latency: '85 ms',
+    id: 'random_forest',
+    name: 'Random Forest',
+    tag: 'Tree Ensemble',
+    wape: '46.33%',
+    mae: '4.95 units',
+    rmse: '6.82 units',
+    latency: 'Not measured',
     status: 'Available',
-    confidenceBand: '90% CI'
+    confidenceBand: '95% CI'
   },
   {
-    id: 'arima',
-    name: 'Auto-ARIMA (Seasonal)',
-    tag: 'Box-Jenkins',
-    wape: '9.2%',
-    mae: '5.80 units',
-    rmse: '7.95 units',
-    latency: '42 ms',
+    id: 'lightgbm',
+    name: 'LightGBM (Tweedie)',
+    tag: 'API Default',
+    wape: '46.55%',
+    mae: '4.97 units',
+    rmse: '6.93 units',
+    latency: 'Not measured',
     status: 'Available',
-    confidenceBand: '90% CI'
+    confidenceBand: '95% CI'
   },
   {
-    id: 'baseline',
-    name: 'Moving Average Baseline',
-    tag: 'Naive Baseline',
-    wape: '14.6%',
-    mae: '8.12 units',
-    rmse: '11.40 units',
-    latency: '2 ms',
-    status: 'Baseline Benchmark',
-    confidenceBand: '80% CI'
+    id: 'linear_regression',
+    name: 'Linear Regression',
+    tag: 'Regression Baseline',
+    wape: '47.00%',
+    mae: '5.02 units',
+    rmse: '7.04 units',
+    latency: 'Not measured',
+    status: 'Available',
+    confidenceBand: '95% CI'
+  },
+  {
+    id: 'moving_average_7d',
+    name: 'Moving Average (7d)',
+    tag: 'Statistical Benchmark',
+    wape: '50.16%',
+    mae: '5.36 units',
+    rmse: '7.57 units',
+    latency: 'Not measured',
+    status: 'Benchmark only',
+    confidenceBand: '—'
   }
 ];
 

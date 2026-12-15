@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import logging
 import tempfile
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import List, Optional
+from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Query, UploadFile, File, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -239,12 +240,29 @@ def get_reorder_recommendations(
     service_level: float = Query(0.95, ge=0.5, le=0.999, description="Target service level"),
 ):
     engine = _engine()
-    # Placeholder: assume engine provides a method to compute reorder summary.
     try:
-        summary = engine.compute_reorder_summary(service_level=service_level)
+        all_items = engine.get_all_reorder_recommendations(service_level=service_level)
+        status_counts = {
+            name: sum(item["reorder_status"] == name for item in all_items)
+            for name in ("CRITICAL", "REORDER_NOW", "LOW_STOCK", "HEALTHY")
+        }
+        visible_items = all_items
         if status_filter:
-            summary["items"] = [i for i in summary["items"] if i["reorder_status"] == status_filter]
-        return summary
+            visible_items = [
+                item for item in all_items
+                if item["reorder_status"].upper() == status_filter.strip().upper()
+            ]
+        return {
+            "total_skus_evaluated": len(all_items),
+            "critical_count": status_counts["CRITICAL"],
+            "reorder_now_count": status_counts["REORDER_NOW"],
+            "low_stock_count": status_counts["LOW_STOCK"],
+            "healthy_count": status_counts["HEALTHY"],
+            "total_suggested_reorder_cost": round(
+                sum(item["estimated_order_cost"] for item in all_items), 2
+            ),
+            "items": visible_items,
+        }
     except Exception as e:
         logger.error(f"Reorder calculation failed: {e}")
         raise HTTPException(status_code=500, detail="Reorder calculation error")
@@ -252,27 +270,49 @@ def get_reorder_recommendations(
 @app.post("/api/reorder", response_model=OrderPlacementResponse, tags=["Inventory Reorder"])
 def place_order(request: OrderPlacementRequest):
     engine = _engine()
+    if request.sku_id not in engine.catalog:
+        raise HTTPException(status_code=404, detail=f"SKU '{request.sku_id}' not found.")
     try:
-        po = save_purchase_order(
-            sku_id=request.sku_id,
-            quantity=request.order_quantity or 0,
-            notes=request.notes,
+        item = engine.catalog[request.sku_id]
+        recommendation = engine.compute_reorder_recommendation(
+            request.sku_id,
+            service_level=request.service_level or 0.95,
         )
-        # Simulate response fields – in real code these would be populated from DB.
-        return OrderPlacementResponse(
-            order_id=po["order_id"],
-            sku_id=request.sku_id,
-            product_name=engine.catalog[request.sku_id]["name"],
-            order_quantity=request.order_quantity or po["quantity"],
-            unit_price=engine.catalog[request.sku_id]["unit_price"],
-            total_cost=engine.catalog[request.sku_id]["unit_price"] * (request.order_quantity or po["quantity"]),
-            lead_time_days=engine.catalog[request.sku_id]["lead_time_days"],
-            placed_at=datetime.now().isoformat(),
-            estimated_delivery_date=datetime.now().isoformat(),
-            reorder_status_before="UNKNOWN",
-            projected_stock_after=engine.catalog[request.sku_id]["current_stock"] + (request.order_quantity or po["quantity"]),
-            message="Order placed successfully",
-        )
+        quantity = request.order_quantity or recommendation["suggested_order_qty"]
+        if quantity <= 0:
+            raise HTTPException(
+                status_code=400,
+                detail="No replenishment is currently recommended; provide a positive order_quantity to place a manual order.",
+            )
+        if quantity < int(item.get("min_order_qty", 1)):
+            raise HTTPException(
+                status_code=400,
+                detail=f"order_quantity must be at least {item.get('min_order_qty', 1)} for this SKU.",
+            )
+
+        placed_at = datetime.now()
+        lead_time = int(item.get("lead_time_days", 7))
+        projected_stock = int(item.get("current_stock", 0)) + quantity
+        order = {
+            "order_id": f"PO-{placed_at:%Y%m%d}-{uuid4().hex[:6].upper()}",
+            "sku_id": request.sku_id,
+            "product_name": item["name"],
+            "order_quantity": quantity,
+            "unit_price": float(item["unit_price"]),
+            "total_cost": round(quantity * float(item["unit_price"]), 2),
+            "lead_time_days": lead_time,
+            "placed_at": placed_at.isoformat(),
+            "estimated_delivery_date": (placed_at + timedelta(days=lead_time)).date().isoformat(),
+            "reorder_status_before": recommendation["reorder_status"],
+            "projected_stock_after": projected_stock,
+            "status": "CONFIRMED",
+            "notes": request.notes or "",
+        }
+        saved_order = save_purchase_order(order)
+        item["current_stock"] = projected_stock
+        return OrderPlacementResponse(**saved_order, message="Order placed successfully")
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Order placement failed: {e}")
         raise HTTPException(status_code=500, detail="Order placement error")

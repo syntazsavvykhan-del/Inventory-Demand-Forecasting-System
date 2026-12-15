@@ -1,0 +1,3459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StockWise Intelligence — Modern Inventory Intelligence & Demand Forecasting</title>
+  <meta name="description" content="StockWise Intelligence is a next-generation AI-powered inventory intelligence, demand forecasting, and automated replenishment platform for multi-category commerce.">
+  
+  <!-- Modern Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <!-- Ambient background glow orbs -->
+  <div class="ambient-glow glow-1"></div>
+  <div class="ambient-glow glow-2"></div>
+  <div class="ambient-glow glow-3"></div>
+
+  <!-- Main Floating Glass Container (Desktop-first ~1440px) -->
+  <div class="app-container">
+    <div class="app-shell" id="appShell">
+      
+      <!-- ================= LEFT VERTICAL NAVIGATION ================= -->
+      <aside class="sidebar" id="sidebar" aria-label="Main Navigation">
+        <!-- Brand Logo + Sidebar Toggle -->
+        <div class="sidebar-top-row">
+          <div class="logo-box" id="brandLogo" title="StockWise Intelligence">
+            <div class="brand-glyph">
+              <!-- Modern geometric hourglass logo inspired by reference -->
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 22h14"></path>
+                <path d="M5 2h14"></path>
+                <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"></path>
+                <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"></path>
+              </svg>
+            </div>
+            <div class="brand-wordmark">
+              <span class="brand-name">StockWise</span>
+              <span class="brand-sub">Intelligence</span>
+            </div>
+          </div>
+          <button class="sidebar-toggle-btn" id="sidebarToggleBtn" title="Expand sidebar" aria-label="Toggle sidebar width" aria-expanded="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Primary Navigation Rail -->
+        <nav class="nav-rail" aria-label="Pages">
+          <!-- 1. Overview -->
+          <button class="nav-item" data-page="overview" id="nav-overview" title="Executive Overview" aria-label="Executive Overview">
+            <span class="nav-icon-wrap">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+              </svg>
+            </span>
+            <span class="nav-label">Overview</span>
+            <span class="nav-tooltip">Overview</span>
+          </button>
+
+          <!-- 2. Inventory (Default active page matching reference) -->
+          <button class="nav-item active" data-page="inventory" id="nav-inventory" title="Inventory Management" aria-label="Inventory Management">
+            <span class="nav-icon-wrap">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                <polyline points="9 22 9 12 15 12 15 22"></polyline>
+              </svg>
+            </span>
+            <span class="nav-label">Inventory</span>
+            <span class="nav-tooltip">Inventory</span>
+          </button>
+
+          <!-- 3. Demand Forecasting -->
+          <button class="nav-item" data-page="forecasting" id="nav-forecasting" title="Demand Forecasting" aria-label="Demand Forecasting">
+            <span class="nav-icon-wrap">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path>
+                <path d="M3 6h18"></path>
+                <path d="M16 10a4 4 0 0 1-8 0"></path>
+              </svg>
+            </span>
+            <span class="nav-label">Demand Forecasting</span>
+            <span class="nav-tooltip">Demand Forecasting</span>
+          </button>
+
+          <!-- 4. Reorder Recommendations -->
+          <button class="nav-item" data-page="reorders" id="nav-reorders" title="Reorder Recommendations" aria-label="Reorder Recommendations">
+            <span class="nav-icon-wrap">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+              </svg>
+            </span>
+            <span class="nav-label">Reorders</span>
+            <span class="nav-tooltip">Reorder Recommendations</span>
+          </button>
+
+          <!-- 5. Data Management -->
+          <button class="nav-item" data-page="data" id="nav-data" title="Data Management & Quality" aria-label="Data Management">
+            <span class="nav-icon-wrap">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="8" y1="6" x2="21" y2="6"></line>
+                <line x1="8" y1="12" x2="21" y2="12"></line>
+                <line x1="8" y1="18" x2="21" y2="18"></line>
+                <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                <line x1="3" y1="18" x2="3.01" y2="18"></line>
+              </svg>
+            </span>
+            <span class="nav-label">Data Management</span>
+            <span class="nav-tooltip">Data Management</span>
+          </button>
+
+          <!-- Secondary utility icons matching reference -->
+          <div class="nav-divider"></div>
+
+          <button class="nav-item secondary" id="nav-calendar" title="Calendar & Schedules" aria-label="Calendar">
+            <span class="nav-icon-wrap">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+            </span>
+            <span class="nav-label">Schedules</span>
+            <span class="nav-tooltip">Schedules</span>
+          </button>
+
+          <button class="nav-item secondary" id="nav-tasks" title="Replenishment Tasks" aria-label="Tasks">
+            <span class="nav-icon-wrap">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m9 11 3 3L22 4"></path>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+              </svg>
+            </span>
+            <span class="nav-label">Tasks</span>
+            <span class="nav-tooltip">Replenishment Tasks</span>
+          </button>
+
+          <button class="nav-item secondary" id="nav-docs" title="Audit Reports" aria-label="Reports">
+            <span class="nav-icon-wrap">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+                <polyline points="10 9 9 9 8 9"></polyline>
+              </svg>
+            </span>
+            <span class="nav-label">Audit Logs</span>
+            <span class="nav-tooltip">Audit Logs</span>
+          </button>
+        </nav>
+
+        <!-- Sidebar Footer -->
+        <div class="sidebar-footer">
+          <!-- Notification Bell -->
+          <button class="bell-btn" id="bellBtn" title="Alerts & Notifications" aria-label="Notifications">
+            <span class="bell-icon-wrap">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+            </span>
+            <span class="bell-label">Notifications</span>
+            <span class="bell-badge">3</span>
+          </button>
+
+          <!-- User Profile Avatar Pill -->
+          <div class="user-profile-row" id="userProfileBtn" title="Supply Chain Lead — Sarah Jenkins" aria-label="User Profile" tabindex="0">
+            <div class="user-avatar-pill">
+              <img src="./assets/user_avatar.jpg" alt="Sarah Jenkins" class="avatar-img">
+              <span class="online-dot"></span>
+            </div>
+            <div class="user-meta-expanded">
+              <span class="user-name-sm">Sarah Jenkins</span>
+              <span class="user-role-sm">Supply Chain Lead</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ================= MAIN DASHBOARD BODY ================= -->
+      <main class="main-body" id="mainBody">
+        
+        <!-- TOP CONTEXTUAL HEADER -->
+        <header class="app-header">
+          <div class="header-left">
+            <button class="mobile-menu-btn" id="mobileMenuBtn" title="Toggle Navigation" aria-label="Toggle Navigation">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+            </button>
+            <div class="header-title-stack">
+              <h1 class="page-title" id="pageTitle">Inventory</h1>
+              <p class="page-subtitle" id="pageSubtitle">Catalog stock balances, SKU velocity, and real-time warehouse health</p>
+            </div>
+          </div>
+
+          <div class="header-controls">
+            <!-- Storage Location Selector Pill -->
+            <div class="context-pill dropdown-trigger" id="storageDropdownTrigger" tabindex="0">
+              <div class="pill-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                </svg>
+              </div>
+              <span class="pill-text" id="selectedStorageText">Storage: 81 Port Terminal Blvd # 12, Bayonne, NJ</span>
+              <svg class="chevron-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="m6 9 6 6 6-6"></path>
+              </svg>
+
+              <!-- Storage Dropdown Menu -->
+              <div class="dropdown-menu" id="storageDropdownMenu">
+                <div class="dropdown-item selected" data-value="bayonne">
+                  <span class="item-title">Bayonne Central Terminal</span>
+                  <span class="item-sub">81 Port Terminal Blvd # 12, Bayonne, NJ</span>
+                </div>
+                <div class="dropdown-item" data-value="dallas">
+                  <span class="item-title">Dallas Regional Distribution</span>
+                  <span class="item-sub">4400 Logistics Pkwy, Dallas, TX</span>
+                </div>
+                <div class="dropdown-item" data-value="rotterdam">
+                  <span class="item-title">Rotterdam European Hub</span>
+                  <span class="item-sub">Maasvlakte Haven 450, Netherlands</span>
+                </div>
+                <div class="dropdown-item" data-value="all">
+                  <span class="item-title">All Locations (Consolidated)</span>
+                  <span class="item-sub">Global Multi-Node Fleet</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Timeframe Selector Pill -->
+            <div class="context-pill dropdown-trigger" id="timeframeDropdownTrigger" tabindex="0">
+              <div class="pill-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+              </div>
+              <span class="pill-text" id="selectedTimeframeText">Month</span>
+              <svg class="chevron-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="m6 9 6 6 6-6"></path>
+              </svg>
+
+              <!-- Timeframe Dropdown Menu -->
+              <div class="dropdown-menu" id="timeframeDropdownMenu">
+                <div class="dropdown-item" data-value="7d">Last 7 Days</div>
+                <div class="dropdown-item selected" data-value="month">Month (Current)</div>
+                <div class="dropdown-item" data-value="quarter">Quarter (Q4)</div>
+                <div class="dropdown-item" data-value="year">Year to Date (YTD)</div>
+              </div>
+            </div>
+
+            <!-- View Switcher Button -->
+            <button class="header-icon-pill" id="viewModeToggle" title="Toggle Layout View" aria-label="Toggle Layout View">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                <path d="M3 9h18"></path>
+                <path d="M9 21V9"></path>
+              </svg>
+            </button>
+
+            <!-- Settings Button -->
+            <button class="header-icon-pill" id="headerSettingsBtn" title="Preferences & Settings" aria-label="Settings">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- ================= DYNAMIC PAGE VIEWS ================= -->
+        
+        <!-- PAGE 1: INVENTORY MANAGEMENT -->
+        <section class="page-view active" id="view-inventory">
+          
+          <!-- 1. INVENTORY CONTEXT & CONTROLS HEADER -->
+          <div class="inventory-header-bar">
+            <div class="inv-title-block">
+              <div class="inv-badge-row">
+                <span class="inv-live-tag">
+                  <span class="pulse-live-dot"></span>
+                  Live Catalog Sync
+                </span>
+                <span class="inv-node-count">3 Warehouses Active</span>
+              </div>
+              <p class="inv-subpage-desc">Manage products, track stock levels and monitor inventory health.</p>
+            </div>
+
+            <div class="inv-controls-row">
+              <!-- Warehouse/Location Selector -->
+              <div class="context-pill dropdown-trigger" id="invWarehouseDropdownTrigger" tabindex="0">
+                <div class="pill-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                  </svg>
+                </div>
+                <span class="pill-text" id="invSelectedWarehouseText">Bayonne Terminal, NJ</span>
+                <svg class="chevron-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m6 9 6 6 6-6"></path>
+                </svg>
+                <div class="dropdown-menu" id="invWarehouseMenu">
+                  <div class="dropdown-item selected" data-value="bayonne">Bayonne Central Terminal, NJ</div>
+                  <div class="dropdown-item" data-value="dallas">Dallas Regional DC, TX</div>
+                  <div class="dropdown-item" data-value="rotterdam">Rotterdam European Hub</div>
+                  <div class="dropdown-item" data-value="all">All Locations (Consolidated)</div>
+                </div>
+              </div>
+
+              <!-- Date / Inventory Snapshot Selector -->
+              <div class="context-pill dropdown-trigger" id="invSnapshotDropdownTrigger" tabindex="0">
+                <div class="pill-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                </div>
+                <span class="pill-text" id="invSelectedSnapshotText">Live Snapshot (Real-time)</span>
+                <svg class="chevron-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m6 9 6 6 6-6"></path>
+                </svg>
+                <div class="dropdown-menu" id="invSnapshotMenu">
+                  <div class="dropdown-item selected" data-value="live">Live Snapshot (Real-time)</div>
+                  <div class="dropdown-item" data-value="yesterday">Yesterday Close</div>
+                  <div class="dropdown-item" data-value="monthend">Month-End Snapshot</div>
+                  <div class="dropdown-item" data-value="q4baseline">Q4 Baseline</div>
+                </div>
+              </div>
+
+              <!-- Add Product Button -->
+              <button class="primary-violet-btn" id="invAddProductBtn" title="Register New Product SKU" aria-label="Add Product">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                Add Product
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. INVENTORY SUMMARY CARDS (Purple, Green, Pink, Neutral indicators) -->
+          <div class="inv-summary-grid">
+            <!-- Card 1: Total SKUs (Purple) -->
+            <div class="inv-summary-card card-total-skus" id="summaryCardTotal">
+              <div class="card-indicator purple"></div>
+              <div class="summary-top">
+                <span class="summary-label">Total SKUs</span>
+                <div class="summary-icon-wrap icon-purple">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                    <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                    <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+                    <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+                  </svg>
+                </div>
+              </div>
+              <div class="summary-val-row">
+                <span class="summary-metric" id="invKpiTotalSkus">1,420</span>
+                <span class="summary-badge purple">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"></polyline></svg>
+                  +4.8%
+                </span>
+              </div>
+              <div class="summary-footnote">Active enterprise catalog</div>
+            </div>
+
+            <!-- Card 2: In-stock Products (Green) -->
+            <div class="inv-summary-card card-instock-skus" id="summaryCardInStock">
+              <div class="card-indicator green"></div>
+              <div class="summary-top">
+                <span class="summary-label">In-Stock Products</span>
+                <div class="summary-icon-wrap icon-green">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    <polyline points="9 12 11 14 15 10"></polyline>
+                  </svg>
+                </div>
+              </div>
+              <div class="summary-val-row">
+                <span class="summary-metric" id="invKpiInStock">1,051</span>
+                <span class="summary-badge green">74.0% Optimal</span>
+              </div>
+              <div class="summary-footnote">Healthy buffer above ROP</div>
+            </div>
+
+            <!-- Card 3: Low-stock Products (Pink) -->
+            <div class="inv-summary-card card-lowstock-skus" id="summaryCardLowStock">
+              <div class="card-indicator pink"></div>
+              <div class="summary-top">
+                <span class="summary-label">Low-Stock Products</span>
+                <div class="summary-icon-wrap icon-pink">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                    <line x1="12" y1="9" x2="12" y2="13"></line>
+                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                  </svg>
+                </div>
+              </div>
+              <div class="summary-val-row">
+                <span class="summary-metric" id="invKpiLowStock">227</span>
+                <span class="summary-badge pink">16.0% Reorder</span>
+              </div>
+              <div class="summary-footnote">Approaching lead-time thresholds</div>
+            </div>
+
+            <!-- Card 4: Out-of-stock Products (Neutral) -->
+            <div class="inv-summary-card card-outofstock-skus" id="summaryCardOutOfStock">
+              <div class="card-indicator neutral"></div>
+              <div class="summary-top">
+                <span class="summary-label">Out-of-Stock Products</span>
+                <div class="summary-icon-wrap icon-neutral">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+                  </svg>
+                </div>
+              </div>
+              <div class="summary-val-row">
+                <span class="summary-metric" id="invKpiOutOfStock">43</span>
+                <span class="summary-badge neutral">3.0% Critical</span>
+              </div>
+              <div class="summary-footnote">Zero available on-hand balance</div>
+            </div>
+          </div>
+
+          <!-- 3. INVENTORY VISUALIZATION (Horizontal Analytics Section) -->
+          <div class="inv-analytics-row">
+            
+            <!-- Left: Stock Distribution by Status -->
+            <div class="analytics-card stock-dist-card">
+              <div class="card-head-sm">
+                <div class="head-text">
+                  <h4 class="card-title-sm">Stock Distribution by Status</h4>
+                  <span class="card-sub-sm">Catalog breakdown across 1,420 items</span>
+                </div>
+                <span class="dist-total-badge">1,420 SKUs</span>
+              </div>
+
+              <!-- Multi-segment Stacked Progress Bar -->
+              <div class="stacked-bar-wrapper">
+                <div class="stacked-bar-track">
+                  <div class="seg seg-instock" style="width: 74%;" title="In Stock: 1,051 (74.0%)"></div>
+                  <div class="seg seg-lowstock" style="width: 16%;" title="Low Stock: 227 (16.0%)"></div>
+                  <div class="seg seg-critical" style="width: 7%;" title="Critical: 99 (7.0%)"></div>
+                  <div class="seg seg-outofstock" style="width: 3%;" title="Out of Stock: 43 (3.0%)"></div>
+                </div>
+              </div>
+
+              <!-- Interactive Legend Pills -->
+              <div class="dist-legend-row">
+                <button class="legend-pill" data-status-filter="In Stock" title="Filter In Stock items">
+                  <span class="legend-dot dot-instock"></span>
+                  <span class="legend-name">In Stock</span>
+                  <strong class="legend-qty">1,051</strong>
+                  <span class="legend-pct">74%</span>
+                </button>
+                <button class="legend-pill" data-status-filter="Low Stock" title="Filter Low Stock items">
+                  <span class="legend-dot dot-lowstock"></span>
+                  <span class="legend-name">Low Stock</span>
+                  <strong class="legend-qty">227</strong>
+                  <span class="legend-pct">16%</span>
+                </button>
+                <button class="legend-pill" data-status-filter="Critical" title="Filter Critical items">
+                  <span class="legend-dot dot-critical"></span>
+                  <span class="legend-name">Critical</span>
+                  <strong class="legend-qty">99</strong>
+                  <span class="legend-pct">7%</span>
+                </button>
+                <button class="legend-pill" data-status-filter="Out of Stock" title="Filter Out of Stock items">
+                  <span class="legend-dot dot-outofstock"></span>
+                  <span class="legend-name">Out of Stock</span>
+                  <strong class="legend-qty">43</strong>
+                  <span class="legend-pct">3%</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Right: Inventory Value by Category -->
+            <div class="analytics-card cat-value-card">
+              <div class="card-head-sm">
+                <div class="head-text">
+                  <h4 class="card-title-sm">Inventory Value by Category</h4>
+                  <span class="card-sub-sm">Valuation breakdown: $328,450.00 total on-hand</span>
+                </div>
+                <span class="val-total-badge">$328.5K</span>
+              </div>
+
+              <!-- Horizontal Category Bar Comparison -->
+              <div class="cat-bars-list">
+                <div class="cat-bar-item" data-category-filter="Electronics">
+                  <div class="cat-bar-info">
+                    <span class="cat-name">Electronics</span>
+                    <strong class="cat-amt">$184,200</strong>
+                  </div>
+                  <div class="cat-bar-track">
+                    <div class="cat-bar-fill fill-electronics" style="width: 56.1%;"></div>
+                  </div>
+                </div>
+
+                <div class="cat-bar-item" data-category-filter="Industrial IoT">
+                  <div class="cat-bar-info">
+                    <span class="cat-name">Industrial IoT</span>
+                    <strong class="cat-amt">$82,500</strong>
+                  </div>
+                  <div class="cat-bar-track">
+                    <div class="cat-bar-fill fill-iot" style="width: 25.1%;"></div>
+                  </div>
+                </div>
+
+                <div class="cat-bar-item" data-category-filter="Health & Wellness">
+                  <div class="cat-bar-info">
+                    <span class="cat-name">Health & Wellness</span>
+                    <strong class="cat-amt">$36,800</strong>
+                  </div>
+                  <div class="cat-bar-track">
+                    <div class="cat-bar-fill fill-health" style="width: 11.2%;"></div>
+                  </div>
+                </div>
+
+                <div class="cat-bar-item" data-category-filter="Smart Home">
+                  <div class="cat-bar-info">
+                    <span class="cat-name">Smart Home</span>
+                    <strong class="cat-amt">$18,850</strong>
+                  </div>
+                  <div class="cat-bar-track">
+                    <div class="cat-bar-fill fill-smarthome" style="width: 5.7%;"></div>
+                  </div>
+                </div>
+
+                <div class="cat-bar-item" data-category-filter="Apparel">
+                  <div class="cat-bar-info">
+                    <span class="cat-name">Apparel</span>
+                    <strong class="cat-amt">$6,100</strong>
+                  </div>
+                  <div class="cat-bar-track">
+                    <div class="cat-bar-fill fill-apparel" style="width: 1.9%;"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- 4. SEARCH & FILTERING TOOLBAR -->
+          <div class="inv-toolbar-container">
+            <!-- Search Input Box -->
+            <div class="search-box">
+              <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="searchInput" placeholder="Search products, SKU IDs, or suppliers..." aria-label="Search products">
+              <button class="clear-search-btn" id="clearSearchBtn" title="Clear search">×</button>
+            </div>
+
+            <!-- Filters Group -->
+            <div class="inv-filters-group">
+              <!-- Category Filter -->
+              <div class="filter-dropdown-pill" id="categoryFilterDropdown" tabindex="0">
+                <span class="filter-label" id="categoryFilterLabel">Category</span>
+                <svg class="chevron-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m6 9 6 6 6-6"></path>
+                </svg>
+                <div class="filter-menu" id="categoryMenu">
+                  <div class="filter-option selected" data-category="all">All Categories</div>
+                  <div class="filter-option" data-category="Electronics">Electronics</div>
+                  <div class="filter-option" data-category="Industrial IoT">Industrial IoT</div>
+                  <div class="filter-option" data-category="Health & Wellness">Health & Wellness</div>
+                  <div class="filter-option" data-category="Smart Home">Smart Home</div>
+                  <div class="filter-option" data-category="Apparel">Apparel</div>
+                </div>
+              </div>
+
+              <!-- Supplier Filter -->
+              <div class="filter-dropdown-pill" id="supplierFilterDropdown" tabindex="0">
+                <span class="filter-label" id="supplierFilterLabel">Supplier</span>
+                <svg class="chevron-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m6 9 6 6 6-6"></path>
+                </svg>
+                <div class="filter-menu" id="supplierMenu">
+                  <div class="filter-option selected" data-supplier="all">All Suppliers</div>
+                  <div class="filter-option" data-supplier="Jaunt">Jaunt</div>
+                  <div class="filter-option" data-supplier="Theta">Theta</div>
+                  <div class="filter-option" data-supplier="SensTek">SensTek</div>
+                  <div class="filter-option" data-supplier="Apex Dynamics">Apex Dynamics</div>
+                  <div class="filter-option" data-supplier="BioPure">BioPure</div>
+                </div>
+              </div>
+
+              <!-- Stock Status Filter -->
+              <div class="filter-dropdown-pill" id="statusFilterDropdown" tabindex="0">
+                <span class="filter-label" id="statusFilterLabel">Stock Status</span>
+                <svg class="chevron-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m6 9 6 6 6-6"></path>
+                </svg>
+                <div class="filter-menu" id="statusMenu">
+                  <div class="filter-option selected" data-status="all">All Statuses</div>
+                  <div class="filter-option" data-status="In Stock">In Stock</div>
+                  <div class="filter-option" data-status="Low Stock">Low Stock</div>
+                  <div class="filter-option" data-status="Critical">Critical</div>
+                  <div class="filter-option" data-status="Out of Stock">Out of Stock</div>
+                  <div class="filter-option" data-status="Overstocked">Overstocked</div>
+                </div>
+              </div>
+
+              <!-- Warehouse/Storage Filter -->
+              <div class="filter-dropdown-pill" id="storageFilterDropdown" tabindex="0">
+                <span class="filter-label" id="storageFilterLabel">Storage</span>
+                <svg class="chevron-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m6 9 6 6 6-6"></path>
+                </svg>
+                <div class="filter-menu" id="storageMenu">
+                  <div class="filter-option selected" data-loc="all">All Locations</div>
+                  <div class="filter-option" data-loc="bayonne">Bayonne Terminal</div>
+                  <div class="filter-option" data-loc="dallas">Dallas Regional</div>
+                  <div class="filter-option" data-loc="rotterdam">Rotterdam Hub</div>
+                </div>
+              </div>
+
+              <!-- Sort Control -->
+              <div class="filter-dropdown-pill" id="sortFilterDropdown" tabindex="0">
+                <span class="filter-label" id="sortFilterLabel">Sort: Default</span>
+                <svg class="chevron-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m6 9 6 6 6-6"></path>
+                </svg>
+                <div class="filter-menu" id="sortMenu">
+                  <div class="filter-option selected" data-sort="default">Default Sort</div>
+                  <div class="filter-option" data-sort="name-asc">Name (A → Z)</div>
+                  <div class="filter-option" data-sort="stock-asc">Stock (Low → High)</div>
+                  <div class="filter-option" data-sort="stock-desc">Stock (High → Low)</div>
+                  <div class="filter-option" data-sort="value-desc">Value (High → Low)</div>
+                  <div class="filter-option" data-sort="cost-desc">Cost (High → Low)</div>
+                </div>
+              </div>
+
+              <!-- Reset Active Filters Chip -->
+              <button class="reset-filter-btn" id="resetFiltersBtn" title="Reset all filters" style="display: none;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+                Reset
+              </button>
+
+              <!-- Export Button -->
+              <button class="tool-icon-btn export-btn" id="exportCsvBtn" title="Export SKU Inventory CSV" aria-label="Export CSV">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <span class="btn-text-sm">Export</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 5. MAIN INVENTORY DATA TABLE -->
+          <div class="table-card" id="mainInventoryCard">
+            <div class="table-responsive">
+              <table class="data-table" id="inventoryTable">
+                <thead>
+                  <tr>
+                    <th class="th-check">
+                      <input type="checkbox" id="selectAllCheckbox" class="custom-checkbox" aria-label="Select all rows">
+                    </th>
+                    <th class="th-product sortable" data-sort="name">Product & SKU <span class="sort-indicator">↕</span></th>
+                    <th class="th-category sortable" data-sort="category">Category <span class="sort-indicator">↕</span></th>
+                    <th class="th-supplier sortable" data-sort="supplier">Supplier <span class="sort-indicator">↕</span></th>
+                    <th class="th-cost sortable" data-sort="cost">Unit Cost <span class="sort-indicator">↕</span></th>
+                    <th class="th-onhand sortable" data-sort="onHand">Current Stock <span class="sort-indicator">↕</span></th>
+                    <th class="th-value sortable" data-sort="value">Inventory Value <span class="sort-indicator">↕</span></th>
+                    <th class="th-demand sortable" data-sort="demand">Avg Demand <span class="sort-indicator">↕</span></th>
+                    <th class="th-status sortable" data-sort="stockStatus">Stock Status <span class="sort-indicator">↕</span></th>
+                    <th class="th-action">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="inventoryTableBody">
+                  <!-- Rendered dynamically via app.js -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Table Footer & Pagination Bar -->
+            <div class="table-footer-bar">
+              <div class="footer-left">
+                <span class="rows-count" id="rowsCountDisplay">Showing 1 to 10 of 12 items</span>
+                <div class="page-size-selector">
+                  <span>Show</span>
+                  <select id="pageSizeSelect" class="page-size-dropdown">
+                    <option value="10" selected>10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                  </select>
+                  <span>per page</span>
+                </div>
+              </div>
+
+              <!-- Pagination Controls -->
+              <div class="pagination-controls" id="invPaginationControls">
+                <button class="page-btn prev" id="prevPageBtn" title="Previous page" disabled>‹</button>
+                <div class="page-numbers" id="pageNumbersContainer">
+                  <button class="page-num active" data-page="1">1</button>
+                  <button class="page-num" data-page="2">2</button>
+                </div>
+                <button class="page-btn next" id="nextPageBtn" title="Next page">›</button>
+              </div>
+
+              <div class="table-summary-stats">
+                <span class="stat-pill">Filtered Units: <strong id="totalUnitsSum">1,485</strong></span>
+                <span class="stat-pill">Total Value: <strong id="totalValueSum">$328,450.00</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating Bulk Action Bar (Visible when rows selected) -->
+          <div class="bulk-actions-bar" id="inventoryBulkBar" style="display: none;">
+            <div class="bulk-info">
+              <span class="bulk-check-icon">✓</span>
+              <span class="bulk-count-text" id="bulkSelectedCount">0 items selected</span>
+            </div>
+            <div class="bulk-buttons">
+              <button class="bulk-btn bulk-reorder" id="bulkReorderBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path><path d="M3 6h18"></path><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+                Bulk Reorder
+              </button>
+              <button class="bulk-btn bulk-export" id="bulkExportBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                Export Selected
+              </button>
+              <button class="bulk-btn bulk-clear" id="bulkClearBtn">✕ Deselect All</button>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- PAGE 2: EXECUTIVE OVERVIEW DASHBOARD -->
+        <section class="page-view" id="view-overview">
+          <!-- Overview Context & Controls Bar -->
+          <div class="overview-header-bar">
+            <div class="overview-title-block">
+              <div class="overview-badge-row">
+                <span class="demo-mode-pill">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                  </svg>
+                  Illustrative Demo Data
+                </span>
+                <span class="active-status-tag">Real-Time Sync: Active</span>
+              </div>
+              <p class="subpage-desc">Monitor inventory health, demand patterns and replenishment performance.</p>
+            </div>
+
+            <!-- Header Contextual Controls -->
+            <div class="overview-controls-row">
+              <!-- Location Selector Pill -->
+              <div class="context-pill dropdown-trigger" id="overviewStorageDropdownTrigger" tabindex="0">
+                <div class="pill-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                  </svg>
+                </div>
+                <span class="pill-text" id="overviewSelectedStorageText">Bayonne Terminal, NJ</span>
+                <svg class="chevron-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m6 9 6 6 6-6"></path>
+                </svg>
+                <div class="dropdown-menu" id="overviewStorageMenu">
+                  <div class="dropdown-item selected" data-value="bayonne">Bayonne Terminal, NJ (Central)</div>
+                  <div class="dropdown-item" data-value="dallas">Dallas Regional DC, TX</div>
+                  <div class="dropdown-item" data-value="rotterdam">Rotterdam European Hub</div>
+                  <div class="dropdown-item" data-value="all">All Locations (Global Fleet)</div>
+                </div>
+              </div>
+
+              <!-- Date-Range Selector Pill -->
+              <div class="context-pill dropdown-trigger" id="overviewDateDropdownTrigger" tabindex="0">
+                <div class="pill-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                </div>
+                <span class="pill-text" id="overviewDateRangeText">Last 30 Days</span>
+                <svg class="chevron-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m6 9 6 6 6-6"></path>
+                </svg>
+                <div class="dropdown-menu" id="overviewDateMenu">
+                  <div class="dropdown-item" data-range="7d">Last 7 Days</div>
+                  <div class="dropdown-item selected" data-range="30d">Last 30 Days</div>
+                  <div class="dropdown-item" data-range="90d">Last 90 Days</div>
+                  <div class="dropdown-item" data-range="ytd">Year to Date (YTD)</div>
+                </div>
+              </div>
+
+              <!-- Notifications Quick Trigger -->
+              <button class="header-icon-pill" id="overviewNotifBtn" title="3 Critical Alerts" aria-label="Alerts">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+                <span class="dot-indicator-red"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- ================= 2. FOUR PREMIUM KPI CARDS ================= -->
+          <div class="overview-kpi-grid">
+            
+            <!-- KPI 1: Total Products / SKUs -->
+            <div class="kpi-card card-kpi-products">
+              <div class="kpi-top">
+                <span class="kpi-label">Total Products / SKUs</span>
+                <div class="kpi-icon-wrap icon-purple">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                    <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                    <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+                    <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+                  </svg>
+                </div>
+              </div>
+              <div class="kpi-value-row">
+                <div class="kpi-number" id="kpiTotalSkus">1,420</div>
+                <span class="kpi-badge badge-neutral">+34 new</span>
+              </div>
+              <div class="kpi-footer-text">Distributed across 5 product categories</div>
+            </div>
+
+            <!-- KPI 2: Low Stock Items -->
+            <div class="kpi-card card-kpi-lowstock">
+              <div class="kpi-top">
+                <span class="kpi-label">Low Stock Items</span>
+                <div class="kpi-icon-wrap icon-pink">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+                    <line x1="12" y1="9" x2="12" y2="13"></line>
+                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                  </svg>
+                </div>
+              </div>
+              <div class="kpi-value-row">
+                <div class="kpi-number text-pink" id="kpiLowStockCount">24</div>
+                <span class="kpi-badge badge-pink">Critical &lt; 5d</span>
+              </div>
+              <div class="kpi-footer-text">3 SKUs currently below safety stock buffer</div>
+            </div>
+
+            <!-- KPI 3: Total Inventory Value -->
+            <div class="kpi-card card-kpi-value">
+              <div class="kpi-top">
+                <span class="kpi-label">Total Inventory Value</span>
+                <div class="kpi-icon-wrap icon-violet">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="12" y1="1" x2="12" y2="23"></line>
+                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                  </svg>
+                </div>
+              </div>
+              <div class="kpi-value-row">
+                <div class="kpi-number" id="kpiTotalValue">$1,248,650</div>
+                <span class="kpi-badge badge-emerald">+8.4% vs last mo</span>
+              </div>
+              <div class="kpi-footer-text">98.2% healthy turnover efficiency index</div>
+            </div>
+
+            <!-- KPI 4: Items Requiring Reorder -->
+            <div class="kpi-card card-kpi-reorders">
+              <div class="kpi-top">
+                <span class="kpi-label">Items Requiring Reorder</span>
+                <div class="kpi-icon-wrap icon-obsidian">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                  </svg>
+                </div>
+              </div>
+              <div class="kpi-value-row">
+                <div class="kpi-number text-white" id="kpiReorderCount">16</div>
+                <span class="kpi-badge badge-reorder-glow">8 POs Pending</span>
+              </div>
+              <div class="kpi-footer-text text-dim">Recommended replenishment: $64,300.00</div>
+            </div>
+
+          </div>
+
+          <!-- ================= 3. MAIN ANALYTICS SECTION (Two-Column) ================= -->
+          <div class="overview-analytics-grid">
+            
+            <!-- Left Panel: Demand Velocity & Sales Trend -->
+            <div class="glass-chart-card main-trend-card">
+              <div class="analytics-card-header">
+                <div>
+                  <h3 class="chart-title">Demand Velocity & Sales Trend</h3>
+                  <p class="chart-subtitle">Historical daily throughput compared against 7-day moving-average demand trend</p>
+                </div>
+                
+                <!-- Date-Range Filter Tabs inside chart -->
+                <div class="chart-range-tabs" id="chartRangeTabs">
+                  <button class="range-tab" data-range="7d">7D</button>
+                  <button class="range-tab active" data-range="30d">30D</button>
+                  <button class="range-tab" data-range="90d">90D</button>
+                  <button class="range-tab" data-range="ytd">YTD</button>
+                </div>
+              </div>
+
+              <!-- Key Trend Metric Summary -->
+              <div class="trend-meta-summary">
+                <div class="trend-metric">
+                  <span class="t-label">Period Volume:</span>
+                  <strong class="t-value" id="trendPeriodTotal">2,840 units</strong>
+                </div>
+                <div class="trend-metric">
+                  <span class="t-label">Demand Velocity Lift:</span>
+                  <strong class="t-value text-emerald" id="trendVelocityLift">+14.2%</strong>
+                </div>
+                <div class="chart-legend-pills">
+                  <span class="legend-pill"><span class="legend-dot dot-actual"></span> Historical Units Sold</span>
+                  <span class="legend-pill"><span class="legend-dot dot-moving-avg"></span> Moving-Average Trend</span>
+                </div>
+              </div>
+
+              <!-- Interactive Line/Area SVG Chart -->
+              <div class="chart-canvas-wrapper" id="salesTrendCanvasWrap">
+                <svg class="interactive-chart-svg" id="salesTrendSvg" viewBox="0 0 760 270" preserveAspectRatio="xMidYMid meet">
+                  <!-- Injected via JavaScript -->
+                </svg>
+                <div class="chart-tooltip" id="trendChartTooltip"></div>
+              </div>
+            </div>
+
+            <!-- Right Panel: Catalog Breakdown (Donut Chart & Breakdown) -->
+            <div class="glass-chart-card catalog-breakdown-card">
+              <div class="analytics-card-header">
+                <div>
+                  <h3 class="chart-title">Catalog Breakdown</h3>
+                  <p class="chart-subtitle">Inventory distribution by category or stock-health status</p>
+                </div>
+              </div>
+
+              <!-- Segmented View Toggle (Category vs Health) -->
+              <div class="breakdown-toggle-pill" id="breakdownTogglePill">
+                <button class="b-toggle-btn active" data-mode="category">By Category</button>
+                <button class="b-toggle-btn" data-mode="health">By Stock Health</button>
+              </div>
+
+              <!-- Donut Chart & Slices Visualizer -->
+              <div class="donut-visual-container">
+                <div class="donut-svg-wrap">
+                  <svg class="catalog-donut-svg" id="catalogDonutSvg" viewBox="0 0 160 160">
+                    <!-- SVG Slices injected dynamically -->
+                  </svg>
+                  <div class="donut-center-info" id="donutCenterInfo">
+                    <span class="donut-center-val" id="donutCenterVal">1,420</span>
+                    <span class="donut-center-lbl" id="donutCenterLbl">Total SKUs</span>
+                  </div>
+                </div>
+
+                <!-- Legend & Value Breakdown List -->
+                <div class="catalog-breakdown-list" id="catalogBreakdownList">
+                  <!-- Populated via JavaScript -->
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ================= 4. OPERATIONAL INSIGHTS (Two Cards) ================= -->
+          <div class="operational-insights-grid">
+            
+            <!-- Left Card: Inventory Activity -->
+            <div class="insight-card activity-card">
+              <div class="insight-header">
+                <div>
+                  <div class="card-title-flex">
+                    <h3 class="insight-title">Inventory Activity</h3>
+                    <span class="pulse-live-badge"><span class="live-dot"></span> Live Stream</span>
+                  </div>
+                  <p class="insight-subtitle">Recent inventory movements, receipts, transfers and order dispatches</p>
+                </div>
+                <button class="icon-refresh-btn" id="refreshActivityBtn" title="Refresh movements log" aria-label="Refresh movements">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path>
+                    <path d="M21 3v5h-5"></path>
+                    <path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path>
+                    <path d="M3 21v-5h5"></path>
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Activity Stream Compact Table -->
+              <div class="table-responsive">
+                <table class="activity-table">
+                  <thead>
+                    <tr>
+                      <th>Product &amp; SKU</th>
+                      <th>Activity Type</th>
+                      <th>Quantity</th>
+                      <th>Timestamp</th>
+                    </tr>
+                  </thead>
+                  <tbody id="inventoryActivityTableBody">
+                    <!-- Populated via JS from recentInventoryActivity -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Right Card: Low Stock Alerts -->
+            <div class="insight-card alerts-card">
+              <div class="insight-header">
+                <div>
+                  <div class="card-title-flex">
+                    <h3 class="insight-title">Low Stock Alerts</h3>
+                    <span class="count-alert-pill">4 Actionable</span>
+                  </div>
+                  <p class="insight-subtitle">Products nearing stockout or breaching automated Reorder Points (ROP)</p>
+                </div>
+                <button class="order-all-btn" id="reorderAllAlertsBtn" title="Create batch replenishment for all alerts">
+                  Reorder All
+                </button>
+              </div>
+
+              <!-- Alerts Table -->
+              <div class="table-responsive">
+                <table class="alerts-table">
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>Available</th>
+                      <th>ROP</th>
+                      <th>Priority</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="lowStockAlertsTableBody">
+                    <!-- Populated via JS from lowStockAlerts -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+
+        </section>
+
+        <!-- PAGE 3: DEMAND FORECASTING WORKSPACE -->
+        <section class="page-view" id="view-forecasting">
+          
+          <!-- 1. FORECAST CONTEXT & CONTROLS HEADER -->
+          <div class="forecast-header-bar">
+            <div class="forecast-title-block">
+              <div class="forecast-badge-row">
+                <span class="forecast-engine-tag">
+                  <span class="pulse-sparkle-dot"></span>
+                  ML Engine: Ensemble Active
+                </span>
+                <span class="demo-metric-pill">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                  </svg>
+                  Illustrative Demo Forecast Values
+                </span>
+                <span class="forecast-sync-tag">5-Fold Walk-Forward CV</span>
+              </div>
+              <p class="forecast-subpage-desc">Predict future product demand and identify changing consumption patterns.</p>
+            </div>
+
+            <!-- Header Contextual Dropdowns -->
+            <div class="forecast-header-controls">
+              <!-- Product / SKU Selector -->
+              <div class="context-pill dropdown-trigger" id="forecastSkuDropdownTrigger" tabindex="0">
+                <div class="pill-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                    <line x1="8" y1="21" x2="16" y2="21"></line>
+                    <line x1="12" y1="17" x2="12" y2="21"></line>
+                  </svg>
+                </div>
+                <span class="pill-text" id="forecastSelectedSkuText">Jaunt 360 Camera (SKU1337262032)</span>
+                <svg class="chevron-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m6 9 6 6 6-6"></path>
+                </svg>
+                <div class="dropdown-menu forecast-sku-menu" id="forecastSkuMenu">
+                  <!-- Populated dynamically via JS -->
+                </div>
+              </div>
+
+              <!-- Forecast Horizon Selector -->
+              <div class="context-pill dropdown-trigger" id="forecastHorizonDropdownTrigger" tabindex="0">
+                <div class="pill-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                </div>
+                <span class="pill-text" id="forecastSelectedHorizonText">Horizon: 30 Days Ahead</span>
+                <svg class="chevron-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m6 9 6 6 6-6"></path>
+                </svg>
+                <div class="dropdown-menu" id="forecastHorizonMenu">
+                  <div class="dropdown-item" data-days="7">7 Days Ahead (Short Cycle)</div>
+                  <div class="dropdown-item" data-days="14">14 Days Ahead (Bi-Weekly)</div>
+                  <div class="dropdown-item selected" data-days="30">30 Days Ahead (Monthly Standard)</div>
+                  <div class="dropdown-item" data-days="60">60 Days Ahead (Mid-Range)</div>
+                  <div class="dropdown-item" data-days="90">90 Days Ahead (Quarterly Plan)</div>
+                </div>
+              </div>
+
+              <!-- Date-Range Selector -->
+              <div class="context-pill dropdown-trigger" id="forecastDateRangeTrigger" tabindex="0">
+                <div class="pill-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                </div>
+                <span class="pill-text" id="forecastDateRangeText">Historical: Last 90 Days</span>
+                <svg class="chevron-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m6 9 6 6 6-6"></path>
+                </svg>
+                <div class="dropdown-menu" id="forecastDateRangeMenu">
+                  <div class="dropdown-item" data-range="30">Last 30 Days History</div>
+                  <div class="dropdown-item" data-range="60">Last 60 Days History</div>
+                  <div class="dropdown-item selected" data-range="90">Last 90 Days History</div>
+                  <div class="dropdown-item" data-range="180">Last 180 Days (Half Year)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. FOUR FORECAST SUMMARY CARDS -->
+          <div class="forecast-kpi-grid">
+            <!-- Card 1: Forecasted Demand -->
+            <div class="forecast-summary-card">
+              <div class="card-indicator purple"></div>
+              <div class="summary-top">
+                <span class="summary-label">Forecasted Demand</span>
+                <div class="summary-icon-wrap icon-purple">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                  </svg>
+                </div>
+              </div>
+              <div class="summary-val-row">
+                <div class="summary-metric" id="kpiForecastDemand">355 <span class="metric-unit">units</span></div>
+                <span class="summary-badge purple" id="kpiForecastDemandBadge">+18.3% vs Base</span>
+              </div>
+              <div class="summary-footnote" id="kpiForecastDemandFootnote">Aggregated 30-day projected sales volume</div>
+            </div>
+
+            <!-- Card 2: Average Daily Demand -->
+            <div class="forecast-summary-card">
+              <div class="card-indicator pink"></div>
+              <div class="summary-top">
+                <span class="summary-label">Average Daily Demand</span>
+                <div class="summary-icon-wrap icon-pink">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 14 14"></polyline>
+                  </svg>
+                </div>
+              </div>
+              <div class="summary-val-row">
+                <div class="summary-metric" id="kpiDailyVelocity">11.8 <span class="metric-unit">u/day</span></div>
+                <span class="summary-badge pink" id="kpiDailyVelocityBadge">Peak: 15.0 u/d</span>
+              </div>
+              <div class="summary-footnote" id="kpiDailyVelocityFootnote">Historical run-rate: 7.2 u/d (+63.8% lift)</div>
+            </div>
+
+            <!-- Card 3: Demand Trend -->
+            <div class="forecast-summary-card">
+              <div class="card-indicator green"></div>
+              <div class="summary-top">
+                <span class="summary-label">Demand Trend</span>
+                <div class="summary-icon-wrap icon-green">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                    <polyline points="17 6 23 6 23 12"></polyline>
+                  </svg>
+                </div>
+              </div>
+              <div class="summary-val-row">
+                <div class="summary-metric text-emerald" id="kpiDemandTrend">Increasing</div>
+                <span class="summary-badge green" id="kpiDemandTrendBadge">▲ +18.4% Accel</span>
+              </div>
+              <div class="summary-footnote" id="kpiDemandTrendFootnote">Bullish momentum with weekend cyclical spikes</div>
+            </div>
+
+            <!-- Card 4: Forecast Error / Model Performance -->
+            <div class="forecast-summary-card">
+              <div class="card-indicator neutral"></div>
+              <div class="summary-top">
+                <div class="flex-align-center gap-sm">
+                  <span class="summary-label">Forecast Error & Accuracy</span>
+                  <span class="eval-avail-pill" id="modelPerfEvalTag">Evaluation Available</span>
+                </div>
+                <div class="summary-icon-wrap icon-neutral">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  </svg>
+                </div>
+              </div>
+              <div class="summary-val-row">
+                <div class="summary-metric" id="kpiModelPerf">94.2% <span class="metric-sub-val">Acc.</span></div>
+                <span class="summary-badge neutral" id="kpiModelWapeBadge">WAPE: 5.8%</span>
+              </div>
+              <div class="summary-footnote" id="kpiModelPerfFootnote">MAE: 3.42 • RMSE: 5.14 (Walk-Forward CV)</div>
+            </div>
+          </div>
+
+          <!-- 3 & 4. MAIN FORECASTING VISUALIZATION & WORKSPACE CONTROLS -->
+          <div class="forecast-main-card">
+            
+            <!-- Workspace Controls Bar -->
+            <div class="forecast-workspace-toolbar">
+              <div class="toolbar-left-cluster">
+                <div class="active-sku-badge">
+                  <img src="./assets/camera_360.jpg" alt="Active SKU" class="sku-mini-thumb" id="activeSkuMiniThumb">
+                  <span class="sku-name-chip" id="activeSkuChipName">Jaunt 360 Camera</span>
+                  <span class="sku-code-chip" id="activeSkuChipCode">SKU1337262032</span>
+                </div>
+
+                <!-- Forecast Period Pills (7, 14, 30, 60, 90 Days) -->
+                <div class="forecast-period-group">
+                  <span class="period-label">Period:</span>
+                  <button class="period-pill-btn" data-days="7">7d</button>
+                  <button class="period-pill-btn" data-days="14">14d</button>
+                  <button class="period-pill-btn active" data-days="30">30d</button>
+                  <button class="period-pill-btn" data-days="60">60d</button>
+                  <button class="period-pill-btn" data-days="90">90d</button>
+                </div>
+              </div>
+
+              <div class="toolbar-right-cluster">
+                <!-- Model Selection Dropdown -->
+                <div class="model-dropdown-box">
+                  <span class="control-label-sm">Model:</span>
+                  <select id="forecastingModelSelect" class="styled-select-compact" aria-label="Select Machine Learning Model">
+                    <option value="ensemble" selected>Ensemble (Prophet + LightGBM) ★</option>
+                    <option value="deepar">DeepAR Recurrent Neural Net</option>
+                    <option value="arima">Auto-ARIMA (Seasonal)</option>
+                    <option value="baseline">Moving Average Baseline</option>
+                  </select>
+                </div>
+
+                <!-- Forecast Granularity: Daily / Weekly -->
+                <div class="granularity-toggle-group">
+                  <button class="gran-btn active" id="granularityDailyBtn" data-gran="daily">Daily</button>
+                  <button class="gran-btn" id="granularityWeeklyBtn" data-gran="weekly">Weekly</button>
+                </div>
+
+                <!-- Confidence Band Toggle -->
+                <button class="confidence-toggle-btn active" id="toggleConfidenceBandBtn" title="Toggle 95% Confidence Interval band">
+                  <span class="conf-dot"></span>
+                  95% CI Shading
+                </button>
+              </div>
+            </div>
+
+            <!-- Chart Header & Interactive Legends -->
+            <div class="forecast-chart-head">
+              <div class="chart-sku-meta">
+                <div class="chart-title-row">
+                  <h3 class="chart-main-title" id="forecastChartSkuTitle">Jaunt 360 Camera (SKU1337262032)</h3>
+                  <span class="chart-category-pill" id="forecastCategoryPill">Electronics</span>
+                </div>
+                <div class="chart-supporting-sub" id="forecastLeadTimeTag">
+                  Supplier Lead Time: 14 days • Safety Buffer: 22 units • Daily Historical Rate: 7.2 u/d
+                </div>
+              </div>
+
+              <div class="chart-legend-stack">
+                <div class="legend-items-row">
+                  <div class="chart-legend-pill">
+                    <span class="legend-color-solid violet"></span>
+                    <span class="legend-label-text">Historical Actual Demand</span>
+                  </div>
+                  <div class="chart-legend-pill">
+                    <span class="legend-color-dashed pink"></span>
+                    <span class="legend-label-text">Forecasted Demand (Predicted)</span>
+                  </div>
+                  <div class="chart-legend-pill">
+                    <span class="legend-color-band"></span>
+                    <span class="legend-label-text">95% Confidence Interval</span>
+                  </div>
+                  <div class="chart-legend-pill">
+                    <span class="legend-boundary-line"></span>
+                    <span class="legend-label-text">Forecast Boundary (Cutoff)</span>
+                  </div>
+                </div>
+
+                <div class="projected-total-badge">
+                  Projected 30-Day Demand: <strong id="projectedDemandTotal">355 units</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Time-Series Interactive SVG Chart Canvas -->
+            <div class="forecast-svg-wrapper" id="forecastChartWrap">
+              <svg class="interactive-forecast-svg" id="forecastSvgChart" viewBox="0 0 1000 340" preserveAspectRatio="xMidYMid meet">
+                <!-- Rendered dynamically via JavaScript -->
+              </svg>
+
+              <!-- Floating Interactive Tooltip -->
+              <div class="forecast-chart-tooltip" id="forecastTooltip" style="display: none;">
+                <div class="tooltip-header" id="ttHeader">Nov 12, 2026</div>
+                <div class="tooltip-body">
+                  <div class="tooltip-row">
+                    <span class="tt-label" id="ttTypeLabel">Predicted Demand:</span>
+                    <span class="tt-value text-pink" id="ttVal">14 units</span>
+                  </div>
+                  <div class="tooltip-row" id="ttCiRow">
+                    <span class="tt-label">95% Confidence:</span>
+                    <span class="tt-value text-muted" id="ttCi">11 - 17 units</span>
+                  </div>
+                  <div class="tooltip-row">
+                    <span class="tt-label">Active Model:</span>
+                    <span class="tt-value" id="ttModel">Ensemble (Prophet+LightGBM)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- 5. SECONDARY ANALYTICS (3-COLUMN GRID) -->
+          <div class="forecast-secondary-grid">
+            
+            <!-- Panel A: Demand Trend Analysis -->
+            <div class="analytics-card trend-analysis-panel">
+              <div class="card-head-sm">
+                <div>
+                  <h4 class="card-title-sm">Demand Trend Analysis</h4>
+                  <span class="card-sub-sm">Directional momentum & seasonality signals</span>
+                </div>
+                <span class="trend-status-pill increasing" id="trendPanelBadge">▲ Bullish Lift</span>
+              </div>
+
+              <div class="trend-metrics-row">
+                <div class="trend-stat-box">
+                  <span class="stat-caption">Momentum Velocity</span>
+                  <div class="stat-number text-emerald" id="trendMomentumVal">+18.4%</div>
+                  <span class="stat-sub">Forward velocity vs historical 30d</span>
+                </div>
+                <div class="trend-stat-box">
+                  <span class="stat-caption">Seasonality Index</span>
+                  <div class="stat-number text-purple" id="trendSeasonalityVal">1.28x</div>
+                  <span class="stat-sub">Q4 festive demand multiplier</span>
+                </div>
+              </div>
+
+              <!-- Day of Week Cyclicality Mini-Bar -->
+              <div class="cyclicality-block">
+                <div class="cyclicality-header">
+                  <span class="cyc-label">Day-of-Week Consumption Cyclicality</span>
+                  <span class="cyc-peak">Peak: Friday & Saturday</span>
+                </div>
+                <div class="day-bars-row">
+                  <div class="day-bar-col">
+                    <div class="day-bar-track"><div class="day-bar-fill" style="height: 48%;"></div></div>
+                    <span class="day-name">Mon</span>
+                  </div>
+                  <div class="day-bar-col">
+                    <div class="day-bar-track"><div class="day-bar-fill" style="height: 52%;"></div></div>
+                    <span class="day-name">Tue</span>
+                  </div>
+                  <div class="day-bar-col">
+                    <div class="day-bar-track"><div class="day-bar-fill" style="height: 60%;"></div></div>
+                    <span class="day-name">Wed</span>
+                  </div>
+                  <div class="day-bar-col">
+                    <div class="day-bar-track"><div class="day-bar-fill" style="height: 68%;"></div></div>
+                    <span class="day-name">Thu</span>
+                  </div>
+                  <div class="day-bar-col highlight">
+                    <div class="day-bar-track"><div class="day-bar-fill peak" style="height: 94%;"></div></div>
+                    <span class="day-name">Fri</span>
+                  </div>
+                  <div class="day-bar-col highlight">
+                    <div class="day-bar-track"><div class="day-bar-fill peak" style="height: 98%;"></div></div>
+                    <span class="day-name">Sat</span>
+                  </div>
+                  <div class="day-bar-col">
+                    <div class="day-bar-track"><div class="day-bar-fill" style="height: 72%;"></div></div>
+                    <span class="day-name">Sun</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel B: Forecast Breakdown -->
+            <div class="analytics-card forecast-breakdown-panel">
+              <div class="card-head-sm">
+                <div>
+                  <h4 class="card-title-sm">Forecast Breakdown</h4>
+                  <span class="card-sub-sm">Projected demand segmented by week</span>
+                </div>
+                <span class="breakdown-total-tag" id="breakdownTotalPill">355 Units Total</span>
+              </div>
+
+              <div class="breakdown-bars-list" id="forecastBreakdownList">
+                <!-- Week 1 -->
+                <div class="breakdown-period-item">
+                  <div class="period-info-row">
+                    <span class="period-name">Week 1 (Days 1 - 7)</span>
+                    <span class="period-qty"><strong id="wk1Units">78 units</strong> <span class="period-pct">(22%)</span></span>
+                  </div>
+                  <div class="period-progress-track">
+                    <div class="period-progress-fill" id="wk1Bar" style="width: 22%;"></div>
+                  </div>
+                </div>
+
+                <!-- Week 2 -->
+                <div class="breakdown-period-item">
+                  <div class="period-info-row">
+                    <span class="period-name">Week 2 (Days 8 - 14)</span>
+                    <span class="period-qty"><strong id="wk2Units">89 units</strong> <span class="period-pct">(25%)</span></span>
+                  </div>
+                  <div class="period-progress-track">
+                    <div class="period-progress-fill" id="wk2Bar" style="width: 25%;"></div>
+                  </div>
+                </div>
+
+                <!-- Week 3 -->
+                <div class="breakdown-period-item">
+                  <div class="period-info-row">
+                    <span class="period-name">Week 3 (Days 15 - 21)</span>
+                    <span class="period-qty"><strong id="wk3Units">96 units</strong> <span class="period-pct">(27%)</span></span>
+                  </div>
+                  <div class="period-progress-track">
+                    <div class="period-progress-fill" id="wk3Bar" style="width: 27%;"></div>
+                  </div>
+                </div>
+
+                <!-- Week 4 -->
+                <div class="breakdown-period-item">
+                  <div class="period-info-row">
+                    <span class="period-name">Week 4 (Days 22 - 30)</span>
+                    <span class="period-qty"><strong id="wk4Units">92 units</strong> <span class="period-pct">(26%)</span></span>
+                  </div>
+                  <div class="period-progress-track">
+                    <div class="period-progress-fill" id="wk4Bar" style="width: 26%;"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="breakdown-summary-banner">
+                <span class="b-icon">💡</span>
+                <span class="b-text">Highest order volume anticipated mid-horizon (Weeks 2-3). Order reorder buffers early to satisfy supplier lead times.</span>
+              </div>
+            </div>
+
+            <!-- Panel C: Model Evaluation & Comparison -->
+            <div class="analytics-card model-evaluation-panel">
+              <div class="card-head-sm">
+                <div>
+                  <h4 class="card-title-sm">Model Evaluation & Benchmark</h4>
+                  <span class="card-sub-sm">Walk-forward validation & error metrics</span>
+                </div>
+                <span class="eval-active-pill">Production Ready</span>
+              </div>
+
+              <!-- Scorecard Triplets -->
+              <div class="eval-metrics-triplet">
+                <div class="eval-score-box">
+                  <span class="eval-lbl">MAE</span>
+                  <div class="eval-num" id="evalMaeDisplay">3.42</div>
+                  <span class="eval-sub">Mean Abs Error</span>
+                </div>
+                <div class="eval-score-box">
+                  <span class="eval-lbl">RMSE</span>
+                  <div class="eval-num" id="evalRmseDisplay">5.14</div>
+                  <span class="eval-sub">Root Mean Sq.</span>
+                </div>
+                <div class="eval-score-box">
+                  <span class="eval-lbl">WAPE</span>
+                  <div class="eval-num text-emerald" id="evalWapeDisplay">5.8%</div>
+                  <span class="eval-sub">Weighted Error</span>
+                </div>
+              </div>
+
+              <!-- Mini Comparison Table -->
+              <div class="model-compare-container">
+                <table class="model-compare-table">
+                  <thead>
+                    <tr>
+                      <th>Candidate Model</th>
+                      <th>WAPE</th>
+                      <th>MAE</th>
+                      <th>Latency</th>
+                    </tr>
+                  </thead>
+                  <tbody id="modelBenchmarkTableBody">
+                    <tr class="active-model-row">
+                      <td><span class="model-name-text">Ensemble (Prophet+LGBM)</span> <span class="badge-mini-active">Active</span></td>
+                      <td><strong class="text-emerald">5.8%</strong></td>
+                      <td>3.42</td>
+                      <td>14ms</td>
+                    </tr>
+                    <tr>
+                      <td><span class="model-name-text">DeepAR Neural Net</span></td>
+                      <td>6.9%</td>
+                      <td>4.10</td>
+                      <td>85ms</td>
+                    </tr>
+                    <tr>
+                      <td><span class="model-name-text">Auto-ARIMA (Seasonal)</span></td>
+                      <td>9.2%</td>
+                      <td>5.80</td>
+                      <td>42ms</td>
+                    </tr>
+                    <tr>
+                      <td><span class="model-name-text">Moving Avg Baseline</span></td>
+                      <td>14.6%</td>
+                      <td>8.12</td>
+                      <td>2ms</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="eval-disclaimer-note">
+                *Evaluated across 180-day walk-forward cross validation. Demo values illustrative.
+              </div>
+            </div>
+
+          </div>
+
+          <!-- 6. SKU-LEVEL FORECAST TABLE -->
+          <div class="forecast-table-card">
+            <div class="table-card-head">
+              <div>
+                <h3 class="table-card-title">SKU-Level Forecast Portfolio</h3>
+                <p class="table-card-desc">Comparative predictive signals, demand trends, and model confidence across the catalog.</p>
+              </div>
+
+              <div class="table-card-actions">
+                <div class="forecast-search-box">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  <input type="text" id="forecastTableSearch" placeholder="Filter portfolio SKU or name..." class="search-input-sm">
+                </div>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="forecast-portfolio-table">
+                <thead>
+                  <tr>
+                    <th>SKU ID</th>
+                    <th>Product</th>
+                    <th>Avg Historical Demand</th>
+                    <th>Forecasted Demand</th>
+                    <th>Demand Trend</th>
+                    <th>Forecast Confidence</th>
+                    <th class="text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="forecastPortfolioTableBody">
+                  <!-- Populated via JavaScript dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 7. WHAT-IF SCENARIO SIMULATOR (ML WORKSPACE SIMULATION) -->
+          <div class="whatif-scenario-card" id="whatifScenarioCard">
+            <div class="scenario-header">
+              <div class="scenario-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polygon points="12 8 8 12 12 16 12 8"></polygon>
+                  <line x1="16" y1="12" x2="12" y2="12"></line>
+                </svg>
+              </div>
+              <div class="scenario-title-group">
+                <h4 class="scenario-title">Interactive What-If Scenario Simulator</h4>
+                <p class="scenario-desc">Simulate retail price elasticity, promotional marketing lifts, and supplier lead-time shocks on forecast curves.</p>
+              </div>
+            </div>
+
+            <div class="scenario-sliders-grid">
+              <!-- Slider 1: Price Change -->
+              <div class="slider-control-box">
+                <div class="slider-label-row">
+                  <span>Price Elasticity Adjustment:</span>
+                  <strong id="priceSliderVal">0%</strong>
+                </div>
+                <input type="range" id="priceSlider" min="-25" max="25" value="0" step="5" class="styled-range">
+                <div class="slider-meta">Estimated price elasticity coefficient: -1.35</div>
+              </div>
+
+              <!-- Slider 2: Promotional Lift -->
+              <div class="slider-control-box">
+                <div class="slider-label-row">
+                  <span>Marketing / Promotion Lift:</span>
+                  <strong id="promoSliderVal">None (0%)</strong>
+                </div>
+                <input type="range" id="promoSlider" min="0" max="60" value="0" step="10" class="styled-range">
+                <div class="slider-meta">Omnichannel campaign lift factor applied to baseline</div>
+              </div>
+
+              <!-- Slider 3: Lead-Time Variance Shock -->
+              <div class="slider-control-box">
+                <div class="slider-label-row">
+                  <span>Supply Chain Delay Shock:</span>
+                  <strong id="leadShockVal">+0 Days</strong>
+                </div>
+                <input type="range" id="leadShockSlider" min="0" max="14" value="0" step="2" class="styled-range">
+                <div class="slider-meta">Tests buffer depletion under transit bottlenecks</div>
+              </div>
+            </div>
+
+            <div class="scenario-results-callout" id="scenarioResultsCallout">
+              <span class="callout-label">Scenario Impact:</span>
+              <span class="callout-text" id="scenarioOutputText">Baseline parameters active. Projected stockout risk under shock: <strong>14.2%</strong>.</span>
+              <button class="reset-scenario-btn" id="resetScenarioBtn">Reset to Baseline</button>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- PAGE 4: REORDER RECOMMENDATIONS WORKSPACE -->
+        <section class="page-view" id="view-reorders">
+          
+          <!-- 1. HEADER BAR -->
+          <div class="reorder-header-bar">
+            <div class="reorder-title-block">
+              <div class="reorder-badge-row">
+                <span class="reorder-engine-tag">
+                  <span class="pulse-sparkle-dot"></span>
+                  Optimization Engine: ROP / EOQ Active
+                </span>
+                <span class="demo-metric-pill">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                  </svg>
+                  Illustrative Replenishment Recommendations
+                </span>
+                <span class="reorder-sla-tag">Service Level Target: 98.5%</span>
+              </div>
+              <p class="reorder-subpage-desc">Optimize purchasing decisions and prevent stockouts.</p>
+            </div>
+
+            <!-- Header Contextual Controls -->
+            <div class="reorder-header-controls">
+              <!-- Warehouse Selector -->
+              <div class="context-pill dropdown-trigger" id="reorderWarehouseDropdownTrigger" tabindex="0">
+                <div class="pill-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                  </svg>
+                </div>
+                <span class="pill-text" id="reorderSelectedWarehouseText">All Locations (Consolidated)</span>
+                <svg class="chevron-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m6 9 6 6 6-6"></path>
+                </svg>
+                <div class="dropdown-menu" id="reorderWarehouseMenu">
+                  <div class="dropdown-item selected" data-val="all">All Locations (Consolidated)</div>
+                  <div class="dropdown-item" data-val="bayonne">Bayonne Central Terminal, NJ</div>
+                  <div class="dropdown-item" data-val="dallas">Dallas Regional DC, TX</div>
+                  <div class="dropdown-item" data-val="rotterdam">Rotterdam European Hub</div>
+                </div>
+              </div>
+
+              <!-- Supplier Filter -->
+              <div class="context-pill dropdown-trigger" id="reorderSupplierDropdownTrigger" tabindex="0">
+                <div class="pill-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                  </svg>
+                </div>
+                <span class="pill-text" id="reorderSelectedSupplierText">All Suppliers</span>
+                <svg class="chevron-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m6 9 6 6 6-6"></path>
+                </svg>
+                <div class="dropdown-menu" id="reorderSupplierMenu">
+                  <div class="dropdown-item selected" data-val="all">All Suppliers (Fleet)</div>
+                  <div class="dropdown-item" data-val="Jaunt">Jaunt</div>
+                  <div class="dropdown-item" data-val="Theta">Theta</div>
+                  <div class="dropdown-item" data-val="SensTek">SensTek</div>
+                  <div class="dropdown-item" data-val="Apex Dynamics">Apex Dynamics</div>
+                  <div class="dropdown-item" data-val="BioPure">BioPure</div>
+                </div>
+              </div>
+
+              <!-- Priority Filter -->
+              <div class="context-pill dropdown-trigger" id="reorderPriorityDropdownTrigger" tabindex="0">
+                <div class="pill-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                  </svg>
+                </div>
+                <span class="pill-text" id="reorderSelectedPriorityText">All Priorities</span>
+                <svg class="chevron-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m6 9 6 6 6-6"></path>
+                </svg>
+                <div class="dropdown-menu" id="reorderPriorityMenu">
+                  <div class="dropdown-item selected" data-val="all">All Priorities</div>
+                  <div class="dropdown-item" data-val="Critical">Critical Priority (&lt; 3d)</div>
+                  <div class="dropdown-item" data-val="High">High Priority (3 - 7d)</div>
+                  <div class="dropdown-item" data-val="Medium">Medium Priority (7 - 14d)</div>
+                  <div class="dropdown-item" data-val="Low">Low Priority (14d+)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. FOUR RECOMMENDATION SUMMARY CARDS -->
+          <div class="reorder-kpi-grid">
+            <!-- Card 1: SKUs Requiring Reorder -->
+            <div class="reorder-summary-card">
+              <div class="card-indicator purple"></div>
+              <div class="summary-top">
+                <span class="summary-label">SKUs Requiring Reorder</span>
+                <div class="summary-icon-wrap icon-purple">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                </div>
+              </div>
+              <div class="summary-val-row">
+                <div class="summary-metric" id="kpiReorderSkus">5 <span class="metric-unit">SKUs</span></div>
+                <span class="summary-badge purple" id="kpiReorderSkusBadge">Action Triggered</span>
+              </div>
+              <div class="summary-footnote">Items breached automated ROP threshold</div>
+            </div>
+
+            <!-- Card 2: Critical Stock Items -->
+            <div class="reorder-summary-card">
+              <div class="card-indicator pink"></div>
+              <div class="summary-top">
+                <span class="summary-label">Critical Stock Items</span>
+                <div class="summary-icon-wrap icon-pink">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+                    <line x1="12" y1="9" x2="12" y2="13"></line>
+                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                  </svg>
+                </div>
+              </div>
+              <div class="summary-val-row">
+                <div class="summary-metric text-pink" id="kpiCriticalSkus">3 <span class="metric-unit">Critical</span></div>
+                <span class="summary-badge pink" id="kpiCriticalSkusBadge">&lt; 3.0d Runway</span>
+              </div>
+              <div class="summary-footnote">Immediate stockout risk; safety buffer breached</div>
+            </div>
+
+            <!-- Card 3: Total Recommended Units -->
+            <div class="reorder-summary-card">
+              <div class="card-indicator green"></div>
+              <div class="summary-top">
+                <span class="summary-label">Total Recommended Units</span>
+                <div class="summary-icon-wrap icon-green">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                  </svg>
+                </div>
+              </div>
+              <div class="summary-val-row">
+                <div class="summary-metric" id="kpiReorderUnits">415 <span class="metric-unit">units</span></div>
+                <span class="summary-badge green" id="kpiReorderUnitsBadge">Optimal Batch</span>
+              </div>
+              <div class="summary-footnote">Consolidated optimal Economic Order Quantities</div>
+            </div>
+
+            <!-- Card 4: Estimated Replenishment Cost -->
+            <div class="reorder-summary-card">
+              <div class="card-indicator neutral"></div>
+              <div class="summary-top">
+                <span class="summary-label">Estimated Replenishment Cost</span>
+                <div class="summary-icon-wrap icon-neutral">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="12" y1="1" x2="12" y2="23"></line>
+                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                  </svg>
+                </div>
+              </div>
+              <div class="summary-val-row">
+                <div class="summary-metric text-purple" id="kpiReorderCost">$159,225 <span class="metric-unit">total</span></div>
+                <span class="summary-badge neutral" id="kpiReorderCostBadge">Draft PO Total</span>
+              </div>
+              <div class="summary-footnote">Calculated across 3 approved supplier contracts</div>
+            </div>
+          </div>
+
+          <!-- 3. REPLENISHMENT PRIORITY SECTION -->
+          <div class="priority-cards-grid">
+            
+            <!-- Priority 1: Critical -->
+            <div class="priority-card card-critical" data-priority="Critical" tabindex="0" role="button" title="Click to filter by Critical priority">
+              <div class="priority-card-indicator critical"></div>
+              <div class="priority-card-top">
+                <div class="priority-title-wrap">
+                  <span class="priority-pulse-dot critical"></span>
+                  <span class="priority-name">Critical Priority</span>
+                </div>
+                <span class="priority-count-badge critical" id="critPriorityCount">3 SKUs</span>
+              </div>
+              <div class="priority-runway-row">
+                <div class="runway-stat">&lt; 3.0 Days</div>
+                <span class="runway-label">Stock Runway</span>
+              </div>
+              <p class="priority-desc">Immediate action required. Available stock has breached the safety buffer. Stockout imminent without expedited PO dispatch.</p>
+              <div class="priority-card-foot">
+                <span class="filter-action-link">Filter Critical SKUs →</span>
+              </div>
+            </div>
+
+            <!-- Priority 2: High -->
+            <div class="priority-card card-high" data-priority="High" tabindex="0" role="button" title="Click to filter by High priority">
+              <div class="priority-card-indicator high"></div>
+              <div class="priority-card-top">
+                <div class="priority-title-wrap">
+                  <span class="priority-pulse-dot high"></span>
+                  <span class="priority-name">High Priority</span>
+                </div>
+                <span class="priority-count-badge high" id="highPriorityCount">2 SKUs</span>
+              </div>
+              <div class="priority-runway-row">
+                <div class="runway-stat">3.0 - 7.0 Days</div>
+                <span class="runway-label">Stock Runway</span>
+              </div>
+              <p class="priority-desc">Reorder soon. Inventory is within the supplier transit lead-time horizon. Create purchase orders within 48 hours to maintain buffer.</p>
+              <div class="priority-card-foot">
+                <span class="filter-action-link">Filter High SKUs →</span>
+              </div>
+            </div>
+
+            <!-- Priority 3: Medium -->
+            <div class="priority-card card-medium" data-priority="Medium" tabindex="0" role="button" title="Click to filter by Medium priority">
+              <div class="priority-card-indicator medium"></div>
+              <div class="priority-card-top">
+                <div class="priority-title-wrap">
+                  <span class="priority-pulse-dot medium"></span>
+                  <span class="priority-name">Medium Priority</span>
+                </div>
+                <span class="priority-count-badge medium" id="medPriorityCount">3 SKUs</span>
+              </div>
+              <div class="priority-runway-row">
+                <div class="runway-stat">7.0 - 14.0 Days</div>
+                <span class="runway-label">Stock Runway</span>
+              </div>
+              <p class="priority-desc">Monitor and plan. Adequate on-hand balance for current velocity. Schedule replenishment orders for end-of-month consolidation.</p>
+              <div class="priority-card-foot">
+                <span class="filter-action-link">Filter Medium SKUs →</span>
+              </div>
+            </div>
+
+            <!-- Priority 4: Low -->
+            <div class="priority-card card-low" data-priority="Low" tabindex="0" role="button" title="Click to filter by Low priority">
+              <div class="priority-card-indicator low"></div>
+              <div class="priority-card-top">
+                <div class="priority-title-wrap">
+                  <span class="priority-pulse-dot low"></span>
+                  <span class="priority-name">Low Priority</span>
+                </div>
+                <span class="priority-count-badge low" id="lowPriorityCount">4 SKUs</span>
+              </div>
+              <div class="priority-runway-row">
+                <div class="runway-stat">14+ Days</div>
+                <span class="runway-label">Stock Runway</span>
+              </div>
+              <p class="priority-desc">Sufficient stock. Healthy safety buffers across regional distribution hubs. No purchasing or reorder intervention needed.</p>
+              <div class="priority-card-foot">
+                <span class="filter-action-link">Filter Low SKUs →</span>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- 6. REPLENISHMENT PLANNING PANEL (OBSIDIAN DARK GLASS PANEL) -->
+          <div class="replenishment-planning-panel">
+            <div class="planning-head">
+              <div class="planning-meta">
+                <div class="planning-badge-row">
+                  <span class="planning-tag-dark">Procurement Batch Proposal</span>
+                  <span class="planning-sync-tag">3 Suppliers Queued</span>
+                  <span class="draft-indicator-tag">Draft Mode</span>
+                </div>
+                <h3 class="planning-title">Replenishment Planning & Supplier Batching</h3>
+                <p class="planning-sub">Consolidated supplier purchase orders aggregated by lead times and freight thresholds. Review proposed quantities before drafting batch orders.</p>
+              </div>
+
+              <div class="planning-actions">
+                <button class="btn-generate-draft-po" id="openBatchDraftPoBtn" title="Review and generate draft purchase order batch">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="12" y1="18" x2="12" y2="12"></line>
+                    <line x1="9" y1="15" x2="15" y2="15"></line>
+                  </svg>
+                  Generate Draft Purchase Order (Batch)
+                </button>
+                <div class="draft-notice-sub">*Draft PO Proposal — Review line items and specifications prior to final supplier commitment.</div>
+              </div>
+            </div>
+
+            <!-- Supplier Grouped Batch Cards -->
+            <div class="supplier-batch-grid">
+              
+              <!-- Supplier 1: Jaunt -->
+              <div class="supplier-batch-card">
+                <div class="s-card-top">
+                  <div class="s-logo-title">
+                    <span class="s-icon-circle">J</span>
+                    <div>
+                      <div class="s-company">Jaunt Optics & Hardware</div>
+                      <div class="s-sub">Primary Node: Bayonne Terminal</div>
+                    </div>
+                  </div>
+                  <span class="s-lead-badge">Lead Time: 14 - 18d</span>
+                </div>
+                <div class="s-skus-list">
+                  <div class="s-sku-row">
+                    <span>Jaunt 360 Camera (SKU1337262032)</span>
+                    <strong>85 units • $48,875.00</strong>
+                  </div>
+                  <div class="s-sku-row">
+                    <span>AeroShield Thermal Tech Parka (SKU7710394)</span>
+                    <strong>90 units • $13,050.00</strong>
+                  </div>
+                </div>
+                <div class="s-card-foot">
+                  <span>Batch Subtotal:</span>
+                  <strong class="s-price">$61,925.00</strong>
+                </div>
+                <div class="s-eta">Expected Arrival: Nov 18 – Nov 22, 2026</div>
+              </div>
+
+              <!-- Supplier 2: SensTek -->
+              <div class="supplier-batch-card">
+                <div class="s-card-top">
+                  <div class="s-logo-title">
+                    <span class="s-icon-circle">S</span>
+                    <div>
+                      <div class="s-company">SensTek Industrial IoT</div>
+                      <div class="s-sub">Primary Node: Rotterdam Hub</div>
+                    </div>
+                  </div>
+                  <span class="s-lead-badge">Lead Time: 21 - 25d</span>
+                </div>
+                <div class="s-skus-list">
+                  <div class="s-sku-row">
+                    <span>SensTek Industrial Sensor Pod (SKU8839104)</span>
+                    <strong>120 units • $38,400.00</strong>
+                  </div>
+                  <div class="s-sku-row">
+                    <span>SensTek Edge Node Gateway (SKU9930219)</span>
+                    <strong>70 units • $34,300.00</strong>
+                  </div>
+                </div>
+                <div class="s-card-foot">
+                  <span>Batch Subtotal:</span>
+                  <strong class="s-price">$72,700.00</strong>
+                </div>
+                <div class="s-eta">Expected Arrival: Nov 25 – Nov 29, 2026</div>
+              </div>
+
+              <!-- Supplier 3: Apex Dynamics -->
+              <div class="supplier-batch-card">
+                <div class="s-card-top">
+                  <div class="s-logo-title">
+                    <span class="s-icon-circle">A</span>
+                    <div>
+                      <div class="s-company">Apex Dynamics Aerospace</div>
+                      <div class="s-sub">Primary Node: Bayonne Terminal</div>
+                    </div>
+                  </div>
+                  <span class="s-lead-badge">Lead Time: 12d</span>
+                </div>
+                <div class="s-skus-list">
+                  <div class="s-sku-row">
+                    <span>Apex 4K Drone Gimbal Module (SKU9912041)</span>
+                    <strong>60 units • $24,600.00</strong>
+                  </div>
+                </div>
+                <div class="s-card-foot">
+                  <span>Batch Subtotal:</span>
+                  <strong class="s-price">$24,600.00</strong>
+                </div>
+                <div class="s-eta">Expected Arrival: Nov 16, 2026 (Expedited)</div>
+              </div>
+
+            </div>
+
+            <!-- Replenishment Timeline Visual -->
+            <div class="planning-timeline-box">
+              <div class="pt-label-row">
+                <span class="pt-heading">Consolidated Inbound Freight Timeline</span>
+                <span class="pt-dates">Dispatch: Nov 04, 2026 → Final Delivery: Nov 29, 2026</span>
+              </div>
+              <div class="pt-track-bar">
+                <div class="pt-segment pt-seg-apex" style="left: 0%; width: 42%;" title="Apex Dynamics (12d) Delivery Nov 16">
+                  <span class="pt-seg-label">Apex Delivery (Nov 16)</span>
+                </div>
+                <div class="pt-segment pt-seg-jaunt" style="left: 42%; width: 28%;" title="Jaunt Optics (18d) Delivery Nov 22">
+                  <span class="pt-seg-label">Jaunt Delivery (Nov 22)</span>
+                </div>
+                <div class="pt-segment pt-seg-senstek" style="left: 70%; width: 30%;" title="SensTek Hub (25d) Delivery Nov 29">
+                  <span class="pt-seg-label">SensTek Delivery (Nov 29)</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- 4. MAIN RECOMMENDATIONS TABLE -->
+          <div class="reorder-table-card">
+            <div class="table-card-head">
+              <div>
+                <h3 class="table-card-title">Prioritized Reorder Recommendations</h3>
+                <p class="table-card-desc">Safety stock, Reorder Points (ROP), and Economic Order Quantities (EOQ) calculated to satisfy a 98.5% service level.</p>
+              </div>
+
+              <div class="table-card-actions">
+                <div class="forecast-search-box">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  <input type="text" id="reorderTableSearch" placeholder="Filter product name or SKU..." class="search-input-sm">
+                </div>
+
+                <button class="reset-filter-chip" id="reorderResetFilterBtn" title="Reset priority and search filters">
+                  ✕ Reset Filter
+                </button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="reorders-full-table">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>SKU ID</th>
+                    <th>Current Stock</th>
+                    <th>Daily Demand</th>
+                    <th>Safety Stock</th>
+                    <th>Reorder Point</th>
+                    <th>Lead Time</th>
+                    <th>Recommended Order</th>
+                    <th>Estimated Cost</th>
+                    <th>Priority</th>
+                    <th class="text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="reordersTableBody">
+                  <!-- Populated dynamically via JavaScript -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- ================= RECOMMENDATION DETAILS SLIDE-OUT DRAWER ================= -->
+        <div class="drawer-backdrop" id="reorderDrawerBackdrop" aria-hidden="true"></div>
+        <aside class="details-drawer reorder-detail-drawer" id="reorderDetailDrawer" aria-hidden="true">
+          <div class="drawer-header">
+            <div class="drawer-product-meta">
+              <span class="drawer-category-tag" id="rdCategory">Electronics</span>
+              <h3 class="drawer-product-title" id="rdTitle">Jaunt 360 Camera</h3>
+              <span class="drawer-sku-code" id="rdSku">SKU1337262032</span>
+            </div>
+            <button class="drawer-close-btn" id="closeReorderDrawerBtn" title="Close details panel" aria-label="Close">×</button>
+          </div>
+
+          <div class="drawer-scrollable-body">
+            <!-- Product Banner with Priority Tag -->
+            <div class="drawer-hero-banner">
+              <div class="drawer-img-wrap">
+                <img src="./assets/camera_360.jpg" alt="Product" id="rdImage" class="drawer-hero-img">
+              </div>
+              <div class="drawer-badge-stack">
+                <span class="priority-badge-lg critical" id="rdPriorityBadge">Critical Priority</span>
+                <span class="runway-chip" id="rdRunwayChip">1.8 Days Stock Runway</span>
+                <span class="supplier-chip" id="rdSupplierChip">Supplier: Jaunt Optics</span>
+              </div>
+            </div>
+
+            <!-- Why Reorder is Recommended Callout Banner -->
+            <div class="reorder-rationale-box">
+              <div class="rationale-header">
+                <span class="r-icon">⚠️</span>
+                <strong class="r-title">Why Reorder is Recommended:</strong>
+              </div>
+              <p class="r-text" id="rdExplanationText">
+                Current inventory of 13 units is 89.4% below the 123-unit Reorder Point (ROP). With an average consumption rate of 7.2 units/day and a 14-day supplier transit window, current on-hand stock will deplete in 1.8 days, creating an immediate stockout risk before shipment arrives.
+              </p>
+            </div>
+
+            <!-- Stock Position Visual Gauge -->
+            <div class="drawer-section-card">
+              <h4 class="drawer-section-heading">Current Stock Position vs Policy Thresholds</h4>
+              <div class="stock-position-meter">
+                <div class="meter-bar-track">
+                  <div class="meter-fill" id="rdMeterFill" style="width: 10.5%;"></div>
+                  <!-- Threshold lines -->
+                  <div class="meter-threshold ss" style="left: 17.8%;" title="Safety Stock: 22 units"></div>
+                  <div class="meter-threshold rop" style="left: 100%;" title="Reorder Point: 123 units"></div>
+                </div>
+                <div class="meter-labels-row">
+                  <span>On Hand: <strong id="rdOnHandText">13 units</strong></span>
+                  <span>Safety Stock: <strong id="rdSafetyStockText">22 units</strong></span>
+                  <span>ROP Target: <strong id="rdRopText">123 units</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Replenishment Formula Breakdown Grids -->
+            <div class="drawer-section-card">
+              <h4 class="drawer-section-heading">Mathematical Policy Calculation</h4>
+              <div class="formula-cards-grid">
+                <!-- Formula 1: DDLT -->
+                <div class="formula-box">
+                  <span class="f-name">Demand During Lead Time (d × L)</span>
+                  <div class="f-val" id="rdDddltVal">100.8 units</div>
+                  <span class="f-sub">7.2 u/d × 14 days</span>
+                </div>
+                <!-- Formula 2: Safety Stock -->
+                <div class="formula-box">
+                  <span class="f-name">Safety Stock (Z × σ_L)</span>
+                  <div class="f-val" id="rdSafetyVal">22.0 units</div>
+                  <span class="f-sub">98.5% Service Level (Z=2.17)</span>
+                </div>
+                <!-- Formula 3: Reorder Point -->
+                <div class="formula-box">
+                  <span class="f-name">Reorder Point (DDLT + SS)</span>
+                  <div class="f-val text-purple" id="rdRopCalcVal">123 units</div>
+                  <span class="f-sub">Threshold trigger level</span>
+                </div>
+                <!-- Formula 4: EOQ -->
+                <div class="formula-box">
+                  <span class="f-name">Recommended Order (EOQ)</span>
+                  <div class="f-val text-emerald" id="rdEoqCalcVal">85 units</div>
+                  <span class="f-sub">Economic Order Quantity</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Supplier Contract & SLA Details -->
+            <div class="drawer-section-card">
+              <h4 class="drawer-section-heading">Supplier Contract Specifications</h4>
+              <div class="supplier-specs-grid">
+                <div class="spec-row"><span>Contract Supplier:</span> <strong id="rdSupplierName">Jaunt Optics & Hardware</strong></div>
+                <div class="spec-row"><span>Contracted Unit Cost:</span> <strong id="rdUnitCost">$575.00</strong></div>
+                <div class="spec-row"><span>Order Batch Subtotal:</span> <strong class="text-purple" id="rdBatchCost">$48,875.00</strong></div>
+                <div class="spec-row"><span>Supplier Transit Lead Time:</span> <strong id="rdLeadDays">14 calendar days</strong></div>
+                <div class="spec-row"><span>Minimum Order Qty (MOQ):</span> <strong>50 units</strong></div>
+                <div class="spec-row"><span>Commercial Payment Terms:</span> <strong>Net 30 Invoicing</strong></div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Drawer Action Footer -->
+          <div class="drawer-footer">
+            <button class="drawer-action-btn secondary" id="closeDrawerFooterBtn">Close Panel</button>
+            <button class="drawer-action-btn primary" id="rdCreatePoDraftBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path><path d="M3 6h18"></path><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+              Draft Purchase Order Item
+            </button>
+          </div>
+        </aside>
+
+        <!-- ================= BATCH PURCHASE ORDER DRAFT PROPOSAL MODAL ================= -->
+        <div class="modal-backdrop" id="batchDraftPoModal" aria-hidden="true">
+          <div class="modal-card batch-po-modal-card">
+            <div class="modal-header">
+              <div class="modal-title-wrap">
+                <span class="modal-subtitle">Consolidated Procurement Engine</span>
+                <h3 class="modal-title">Draft Purchase Order Batch (PO-BATCH-2026-Q4)</h3>
+              </div>
+              <button class="modal-close-btn" id="closeBatchPoModalBtn" title="Close" aria-label="Close modal">×</button>
+            </div>
+
+            <div class="modal-body">
+              <div class="po-draft-disclaimer-banner">
+                <span class="b-icon">📝</span>
+                <div class="b-text">
+                  <strong>Proposal Draft Only:</strong> This document represents a proposed replenishment purchase order generated from EOQ safety algorithms. No commercial transmission or financial transaction will occur until confirmed by an authorized procurement officer.
+                </div>
+              </div>
+
+              <!-- Summary Metric Banner -->
+              <div class="batch-po-metrics-row">
+                <div class="bpm-box">
+                  <span class="bpm-label">Total Proposed SKUs</span>
+                  <div class="bpm-val">5 Items</div>
+                </div>
+                <div class="bpm-box">
+                  <span class="bpm-label">Total Units to Order</span>
+                  <div class="bpm-val">415 Units</div>
+                </div>
+                <div class="bpm-box">
+                  <span class="bpm-label">Consolidated Suppliers</span>
+                  <div class="bpm-val">3 Vendors</div>
+                </div>
+                <div class="bpm-box highlight">
+                  <span class="bpm-label">Total Estimated Batch Cost</span>
+                  <div class="bpm-val text-purple">$159,225.00</div>
+                </div>
+              </div>
+
+              <!-- Consolidated Line Items Table -->
+              <div class="table-responsive" style="margin-top: 1rem;">
+                <table class="batch-line-items-table">
+                  <thead>
+                    <tr>
+                      <th>Vendor</th>
+                      <th>SKU & Product</th>
+                      <th>Order Qty</th>
+                      <th>Contract Unit Cost</th>
+                      <th>Line Total</th>
+                      <th>Est. Delivery</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><span class="vendor-tag">Jaunt Optics</span></td>
+                      <td>Jaunt 360 Camera (SKU1337262032)</td>
+                      <td>85 units</td>
+                      <td>$575.00</td>
+                      <td><strong>$48,875.00</strong></td>
+                      <td>Nov 18, 2026</td>
+                    </tr>
+                    <tr>
+                      <td><span class="vendor-tag">Jaunt Optics</span></td>
+                      <td>AeroShield Thermal Tech Parka (SKU7710394)</td>
+                      <td>90 units</td>
+                      <td>$145.00</td>
+                      <td><strong>$13,050.00</strong></td>
+                      <td>Nov 22, 2026</td>
+                    </tr>
+                    <tr>
+                      <td><span class="vendor-tag">SensTek IoT</span></td>
+                      <td>SensTek Industrial Sensor Pod (SKU8839104)</td>
+                      <td>120 units</td>
+                      <td>$320.00</td>
+                      <td><strong>$38,400.00</strong></td>
+                      <td>Nov 25, 2026</td>
+                    </tr>
+                    <tr>
+                      <td><span class="vendor-tag">SensTek IoT</span></td>
+                      <td>SensTek Edge Node Gateway (SKU9930219)</td>
+                      <td>70 units</td>
+                      <td>$490.00</td>
+                      <td><strong>$34,300.00</strong></td>
+                      <td>Nov 29, 2026</td>
+                    </tr>
+                    <tr>
+                      <td><span class="vendor-tag">Apex Dynamics</span></td>
+                      <td>Apex 4K Drone Gimbal Module (SKU9912041)</td>
+                      <td>60 units</td>
+                      <td>$410.00</td>
+                      <td><strong>$24,600.00</strong></td>
+                      <td>Nov 16, 2026</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="modal-footer">
+              <button class="btn-secondary" id="cancelBatchPoBtn">Cancel</button>
+              <button class="btn-primary-glow" id="exportDraftPoBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                Export Draft PO Proposal (CSV / PDF)
+              </button>
+            </div>
+          </div>
+        </div>
+
+
+        <!-- PAGE 5: DATA MANAGEMENT -->
+        <section class="page-view" id="view-data">
+          
+          <!-- 1. HEADER BAR -->
+          <div class="data-header-bar">
+            <div class="data-title-block">
+              <div class="data-badge-row">
+                <span class="data-engine-tag">
+                  <span class="pulse-sparkle-dot"></span>
+                  Data Pipeline: Active Ingestion Engine
+                </span>
+                <span class="data-source-status-pill">
+                  <span class="online-indicator-dot"></span>
+                  4 Data Sources Connected
+                </span>
+                <span class="demo-metric-pill">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                  </svg>
+                  Illustrative Ingestion Sandbox
+                </span>
+                <span class="data-sla-tag">Pipeline Health: 99.8%</span>
+              </div>
+              <p class="data-subpage-desc">Upload, validate and manage the data powering inventory intelligence.</p>
+            </div>
+
+            <div class="data-header-actions">
+              <button class="glass-pill-btn" id="runDataAuditBtn" title="Run comprehensive catalog and telemetry integrity audit">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+                Run Integrity Audit
+              </button>
+              <button class="glass-pill-btn secondary" id="downloadSchemaBtn" title="Download system schema specification (JSON / YAML)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                Schema Specification
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. DATA OVERVIEW CARDS (4 CARDS) -->
+          <div class="data-kpi-grid">
+            <!-- Card 1: Total Records -->
+            <div class="data-summary-card">
+              <div class="card-indicator purple"></div>
+              <div class="summary-top">
+                <span class="summary-label">Total Records</span>
+                <div class="summary-icon-wrap icon-purple">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                    <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                    <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                  </svg>
+                </div>
+              </div>
+              <div class="summary-val-row">
+                <div class="summary-metric" id="kpiTotalRecords">148,920 <span class="metric-unit">records</span></div>
+                <span class="summary-badge purple">+12.4% MoM</span>
+              </div>
+              <div class="summary-footnote">Across sales history, inventory &amp; catalog</div>
+            </div>
+
+            <!-- Card 2: Imported Products / SKUs -->
+            <div class="data-summary-card">
+              <div class="card-indicator green"></div>
+              <div class="summary-top">
+                <span class="summary-label">Imported Products / SKUs</span>
+                <div class="summary-icon-wrap icon-green">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M16.5 9.4 7.55 4.24a1.78 1.78 0 0 0-2.5 1.55v12.42a1.78 1.78 0 0 0 2.5 1.55L16.5 14.6a1.78 1.78 0 0 0 0-3.2z"></path>
+                    <polyline points="21 7 21 17"></polyline>
+                  </svg>
+                </div>
+              </div>
+              <div class="summary-val-row">
+                <div class="summary-metric" id="kpiImportedSkus">1,280 <span class="metric-unit">SKUs</span></div>
+                <span class="summary-badge green">100% Synced</span>
+              </div>
+              <div class="summary-footnote">Master catalog registry across 8 departments</div>
+            </div>
+
+            <!-- Card 3: Last Data Update -->
+            <div class="data-summary-card">
+              <div class="card-indicator neutral"></div>
+              <div class="summary-top">
+                <span class="summary-label">Last Data Update</span>
+                <div class="summary-icon-wrap icon-neutral">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                </div>
+              </div>
+              <div class="summary-val-row">
+                <div class="summary-metric" id="kpiLastUpdate">Today, 09:42 <span class="metric-unit">AM</span></div>
+                <span class="summary-badge neutral">Automated</span>
+              </div>
+              <div class="summary-footnote">Scheduled batch cycle every 4 hours</div>
+            </div>
+
+            <!-- Card 4: Data Validation Status -->
+            <div class="data-summary-card">
+              <div class="card-indicator pink"></div>
+              <div class="summary-top">
+                <span class="summary-label">Data Validation Status</span>
+                <div class="summary-icon-wrap icon-pink">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  </svg>
+                </div>
+              </div>
+              <div class="summary-val-row">
+                <div class="summary-metric text-pink" id="kpiValidationScore">99.8% <span class="metric-unit">Health</span></div>
+                <span class="summary-badge pink">0 Critical Errors</span>
+              </div>
+              <div class="summary-footnote">Strict schema constraints &amp; null checks passed</div>
+            </div>
+          </div>
+
+          <!-- 3. DATA SOURCE SECTION (4 POLISHED CARDS) -->
+          <div class="data-section-wrap">
+            <div class="data-section-head">
+              <div>
+                <h3 class="data-section-title">Connected Enterprise Data Sources</h3>
+                <p class="data-section-desc">Primary transactional, inventory, and supplier pipelines feeding the StockWise demand forecasting engine.</p>
+              </div>
+              <span class="sync-status-indicator">
+                <span class="online-indicator-dot"></span>
+                All Pipelines Operational
+              </span>
+            </div>
+
+            <div class="data-sources-grid" id="dataSourcesContainer">
+              <!-- Source 1: Historical Sales Data -->
+              <div class="data-source-card" data-source-id="sales-history">
+                <div class="ds-top">
+                  <div class="ds-icon-circle icon-purple">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <line x1="18" y1="20" x2="18" y2="10"></line>
+                      <line x1="12" y1="20" x2="12" y2="4"></line>
+                      <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                  </div>
+                  <span class="ds-status-pill status-connected">
+                    <span class="dot"></span> Connected
+                  </span>
+                </div>
+                <h4 class="ds-name">Historical Sales Data</h4>
+                <p class="ds-desc">Daily point-of-sale logs, fulfilled order quantities, promotional lifts, and historical demand velocity.</p>
+                <div class="ds-meta-list">
+                  <div class="ds-meta-row"><span>Source Format:</span> <strong>CSV / Snowflake Feed</strong></div>
+                  <div class="ds-meta-row"><span>Volume:</span> <strong>124,500 records</strong></div>
+                  <div class="ds-meta-row"><span>Last Updated:</span> <strong>Today at 09:40 AM</strong></div>
+                </div>
+                <div class="ds-foot">
+                  <button class="btn-source-details" data-source-id="sales-history">
+                    View Source Details →
+                  </button>
+                </div>
+              </div>
+
+              <!-- Source 2: Product Catalog -->
+              <div class="data-source-card" data-source-id="product-catalog">
+                <div class="ds-top">
+                  <div class="ds-icon-circle icon-green">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                      <polyline points="2 17 12 22 22 17"></polyline>
+                      <polyline points="2 12 12 17 22 12"></polyline>
+                    </svg>
+                  </div>
+                  <span class="ds-status-pill status-connected">
+                    <span class="dot"></span> Connected
+                  </span>
+                </div>
+                <h4 class="ds-name">Product Catalog Master</h4>
+                <p class="ds-desc">Master SKU codes, product hierarchies, category classifications, wholesale unit costs, and dimensions.</p>
+                <div class="ds-meta-list">
+                  <div class="ds-meta-row"><span>Source Format:</span> <strong>REST API / SAP Master</strong></div>
+                  <div class="ds-meta-row"><span>Volume:</span> <strong>1,280 SKUs</strong></div>
+                  <div class="ds-meta-row"><span>Last Updated:</span> <strong>Nov 03, 2026, 18:15 PM</strong></div>
+                </div>
+                <div class="ds-foot">
+                  <button class="btn-source-details" data-source-id="product-catalog">
+                    View Source Details →
+                  </button>
+                </div>
+              </div>
+
+              <!-- Source 3: Current Inventory -->
+              <div class="data-source-card" data-source-id="current-inventory">
+                <div class="ds-top">
+                  <div class="ds-icon-circle icon-purple">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                      <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                    </svg>
+                  </div>
+                  <span class="ds-status-pill status-syncing">
+                    <span class="dot"></span> Active Sync
+                  </span>
+                </div>
+                <h4 class="ds-name">Current Inventory Balances</h4>
+                <p class="ds-desc">Real-time on-hand stock quantities, storage allocations, safety stock targets, and ROP limits.</p>
+                <div class="ds-meta-list">
+                  <div class="ds-meta-row"><span>Source Format:</span> <strong>WMS Webhook Telemetry</strong></div>
+                  <div class="ds-meta-row"><span>Volume:</span> <strong>8 Distribution Hubs</strong></div>
+                  <div class="ds-meta-row"><span>Last Updated:</span> <strong>12 mins ago</strong></div>
+                </div>
+                <div class="ds-foot">
+                  <button class="btn-source-details" data-source-id="current-inventory">
+                    View Source Details →
+                  </button>
+                </div>
+              </div>
+
+              <!-- Source 4: Supplier and Lead-Time Data -->
+              <div class="data-source-card" data-source-id="supplier-leadtime">
+                <div class="ds-top">
+                  <div class="ds-icon-circle icon-pink">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="1" y="3" width="15" height="13"></rect>
+                      <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                      <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                      <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                    </svg>
+                  </div>
+                  <span class="ds-status-pill status-connected">
+                    <span class="dot"></span> Verified
+                  </span>
+                </div>
+                <h4 class="ds-name">Supplier &amp; Lead-Time Data</h4>
+                <p class="ds-desc">Approved vendor registry, minimum order quantities (MOQs), delivery transit variances, and SLA terms.</p>
+                <div class="ds-meta-list">
+                  <div class="ds-meta-row"><span>Source Format:</span> <strong>Vendor EDI Portal</strong></div>
+                  <div class="ds-meta-row"><span>Volume:</span> <strong>6 Global Vendors</strong></div>
+                  <div class="ds-meta-row"><span>Last Updated:</span> <strong>Nov 01, 2026, 11:30 AM</strong></div>
+                </div>
+                <div class="ds-foot">
+                  <button class="btn-source-details" data-source-id="supplier-leadtime">
+                    View Source Details →
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. STEP-BY-STEP INGESTION WORKFLOW & UPLOAD ZONE -->
+          <div class="ingestion-workflow-card">
+            
+            <!-- Step Progress Track -->
+            <div class="workflow-steps-track">
+              <div class="wf-step completed">
+                <span class="wf-step-num">✓</span>
+                <span class="wf-step-title">1. Select Source File</span>
+              </div>
+              <div class="wf-divider active"></div>
+              <div class="wf-step active">
+                <span class="wf-step-num">2</span>
+                <span class="wf-step-title">2. Map Schema Columns</span>
+              </div>
+              <div class="wf-divider"></div>
+              <div class="wf-step">
+                <span class="wf-step-num">3</span>
+                <span class="wf-step-title">3. Data Validation</span>
+              </div>
+              <div class="wf-divider"></div>
+              <div class="wf-step">
+                <span class="wf-step-num">4</span>
+                <span class="wf-step-title">4. Import &amp; Sync</span>
+              </div>
+            </div>
+
+            <!-- Large Drag-and-Drop File Upload Area -->
+            <div class="file-upload-dropzone" id="csvDropZone">
+              <div class="upload-icon-circle">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+              </div>
+              <h3 class="upload-heading">Drag and drop your dataset file to import</h3>
+              <p class="upload-subtext">Automated ingestion parsing for inventory levels, master catalog, or historical transaction records.</p>
+              
+              <div class="upload-format-specs">
+                <span class="spec-pill">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                  Accepted Formats: CSV, XLSX
+                </span>
+                <span class="spec-pill">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                  Maximum File Size: 50 MB
+                </span>
+                <span class="spec-pill encoding">UTF-8 Encoded</span>
+              </div>
+
+              <input type="file" id="csvFileInput" accept=".csv, .xlsx, .xls" class="hidden-file-input">
+              <button class="btn-browse-files" id="browseCsvBtn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                Browse Files
+              </button>
+
+              <div class="upload-template-row">
+                <span class="template-caption">Need a starting reference?</span>
+                <button class="template-download-link" id="downloadTemplateBtn">
+                  Download Standard Ingestion Template (.CSV / .XLSX)
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- 5. DATA MAPPING WORKSPACE (COLUMN-MAPPING INTERFACE) -->
+          <div class="mapping-workspace-card">
+            <div class="mw-head">
+              <div>
+                <div class="mw-badge-row">
+                  <span class="mw-tag">Column Mapping Interface</span>
+                  <span class="mw-status-tag">8 Expected Fields</span>
+                </div>
+                <h3 class="mw-title">Schema Field Mapping</h3>
+                <p class="mw-desc">Match columns in your uploaded file with the required and optional StockWise Intelligence attributes. Required fields must be mapped before importing.</p>
+              </div>
+
+              <div class="mw-actions">
+                <button class="btn-mapping-secondary" id="resetMappingBtn" title="Reset all mappings to default">
+                  Reset Mappings
+                </button>
+                <button class="btn-mapping-primary" id="autoDetectColsBtn" title="Auto-detect and match spreadsheet headers">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3z"></path></svg>
+                  Auto-Detect Columns
+                </button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="mapping-table">
+                <thead>
+                  <tr>
+                    <th>Expected Field</th>
+                    <th>Type Requirement</th>
+                    <th>Field Description</th>
+                    <th>Uploaded Column Source</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="mappingTableBody">
+                  <!-- Row 1: Date (Required) -->
+                  <tr>
+                    <td>
+                      <div class="field-name-wrap">
+                        <strong class="field-title">Date</strong>
+                        <span class="req-star">*</span>
+                      </div>
+                    </td>
+                    <td><span class="field-req-badge required">Required</span></td>
+                    <td class="field-desc-cell">Transaction or inventory snapshot timestamp (YYYY-MM-DD)</td>
+                    <td>
+                      <select class="mapping-select" id="map-date" data-field="date">
+                        <option value="transaction_date" selected>transaction_date</option>
+                        <option value="order_date">order_date</option>
+                        <option value="timestamp">timestamp</option>
+                        <option value="date_logged">date_logged</option>
+                        <option value="none">[Skip / Not in file]</option>
+                      </select>
+                    </td>
+                    <td><span class="map-status-pill mapped" id="status-map-date">Mapped ✓</span></td>
+                  </tr>
+
+                  <!-- Row 2: SKU ID (Required) -->
+                  <tr>
+                    <td>
+                      <div class="field-name-wrap">
+                        <strong class="field-title">SKU ID</strong>
+                        <span class="req-star">*</span>
+                      </div>
+                    </td>
+                    <td><span class="field-req-badge required">Required</span></td>
+                    <td class="field-desc-cell">Unique item identifier code (e.g. SKU1337262032)</td>
+                    <td>
+                      <select class="mapping-select" id="map-sku" data-field="sku">
+                        <option value="sku_id" selected>sku_id</option>
+                        <option value="sku">sku</option>
+                        <option value="item_code">item_code</option>
+                        <option value="product_code">product_code</option>
+                        <option value="none">[Skip / Not in file]</option>
+                      </select>
+                    </td>
+                    <td><span class="map-status-pill mapped" id="status-map-sku">Mapped ✓</span></td>
+                  </tr>
+
+                  <!-- Row 3: Product Name (Required) -->
+                  <tr>
+                    <td>
+                      <div class="field-name-wrap">
+                        <strong class="field-title">Product Name</strong>
+                        <span class="req-star">*</span>
+                      </div>
+                    </td>
+                    <td><span class="field-req-badge required">Required</span></td>
+                    <td class="field-desc-cell">Commercial product title or catalog description</td>
+                    <td>
+                      <select class="mapping-select" id="map-name" data-field="name">
+                        <option value="product_name" selected>product_name</option>
+                        <option value="item_title">item_title</option>
+                        <option value="description">description</option>
+                        <option value="none">[Skip / Not in file]</option>
+                      </select>
+                    </td>
+                    <td><span class="map-status-pill mapped" id="status-map-name">Mapped ✓</span></td>
+                  </tr>
+
+                  <!-- Row 4: Units Sold (Optional) -->
+                  <tr>
+                    <td>
+                      <div class="field-name-wrap">
+                        <strong class="field-title">Units Sold</strong>
+                      </div>
+                    </td>
+                    <td><span class="field-req-badge optional">Optional</span></td>
+                    <td class="field-desc-cell">Historical daily order volume or quantity sold</td>
+                    <td>
+                      <select class="mapping-select" id="map-units-sold" data-field="units_sold">
+                        <option value="units_sold" selected>units_sold</option>
+                        <option value="quantity_ordered">quantity_ordered</option>
+                        <option value="qty">qty</option>
+                        <option value="volume">volume</option>
+                        <option value="none">[Skip / Not in file]</option>
+                      </select>
+                    </td>
+                    <td><span class="map-status-pill mapped" id="status-map-units-sold">Mapped ✓</span></td>
+                  </tr>
+
+                  <!-- Row 5: Current Stock (Required) -->
+                  <tr>
+                    <td>
+                      <div class="field-name-wrap">
+                        <strong class="field-title">Current Stock</strong>
+                        <span class="req-star">*</span>
+                      </div>
+                    </td>
+                    <td><span class="field-req-badge required">Required</span></td>
+                    <td class="field-desc-cell">On-hand inventory balance across regional hubs</td>
+                    <td>
+                      <select class="mapping-select" id="map-on-hand" data-field="on_hand">
+                        <option value="current_stock" selected>current_stock</option>
+                        <option value="on_hand_qty">on_hand_qty</option>
+                        <option value="stock_balance">stock_balance</option>
+                        <option value="available_units">available_units</option>
+                        <option value="none">[Skip / Not in file]</option>
+                      </select>
+                    </td>
+                    <td><span class="map-status-pill mapped" id="status-map-on-hand">Mapped ✓</span></td>
+                  </tr>
+
+                  <!-- Row 6: Unit Cost (Optional) -->
+                  <tr>
+                    <td>
+                      <div class="field-name-wrap">
+                        <strong class="field-title">Unit Cost</strong>
+                      </div>
+                    </td>
+                    <td><span class="field-req-badge optional">Optional</span></td>
+                    <td class="field-desc-cell">Contracted purchase cost or wholesale basis ($)</td>
+                    <td>
+                      <select class="mapping-select" id="map-cost" data-field="cost">
+                        <option value="unit_cost" selected>unit_cost</option>
+                        <option value="cost_price">cost_price</option>
+                        <option value="cogs">cogs</option>
+                        <option value="wholesale_price">wholesale_price</option>
+                        <option value="none">[Skip / Not in file]</option>
+                      </select>
+                    </td>
+                    <td><span class="map-status-pill mapped" id="status-map-cost">Mapped ✓</span></td>
+                  </tr>
+
+                  <!-- Row 7: Supplier ID (Optional) -->
+                  <tr>
+                    <td>
+                      <div class="field-name-wrap">
+                        <strong class="field-title">Supplier ID</strong>
+                      </div>
+                    </td>
+                    <td><span class="field-req-badge optional">Optional</span></td>
+                    <td class="field-desc-cell">Vendor name or commercial supplier code</td>
+                    <td>
+                      <select class="mapping-select" id="map-supplier" data-field="supplier">
+                        <option value="supplier" selected>supplier</option>
+                        <option value="vendor_id">vendor_id</option>
+                        <option value="vendor_name">vendor_name</option>
+                        <option value="manufacturer">manufacturer</option>
+                        <option value="none">[Skip / Not in file]</option>
+                      </select>
+                    </td>
+                    <td><span class="map-status-pill mapped" id="status-map-supplier">Mapped ✓</span></td>
+                  </tr>
+
+                  <!-- Row 8: Lead Time (Optional) -->
+                  <tr>
+                    <td>
+                      <div class="field-name-wrap">
+                        <strong class="field-title">Lead Time</strong>
+                      </div>
+                    </td>
+                    <td><span class="field-req-badge optional">Optional</span></td>
+                    <td class="field-desc-cell">Expected supplier transit duration in calendar days</td>
+                    <td>
+                      <select class="mapping-select" id="map-lead-time" data-field="lead_time">
+                        <option value="lead_time_days" selected>lead_time_days</option>
+                        <option value="lead_days">lead_days</option>
+                        <option value="delivery_window">delivery_window</option>
+                        <option value="sla_days">sla_days</option>
+                        <option value="none">[Skip / Not in file]</option>
+                      </select>
+                    </td>
+                    <td><span class="map-status-pill mapped" id="status-map-lead-time">Mapped ✓</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Mapping Summary Action Bar -->
+            <div class="mapping-footer-bar">
+              <div class="mf-summary">
+                <span class="mf-status-dot"></span>
+                <span><strong>All 4 required fields</strong> and 4 optional fields mapped successfully.</span>
+              </div>
+              <button class="btn-validate-ingest" id="startValidationBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                Confirm Mapping &amp; Validate Records
+              </button>
+            </div>
+          </div>
+
+          <!-- 6. DATA VALIDATION PANEL -->
+          <div class="validation-panel-card">
+            <div class="vp-head">
+              <div>
+                <h3 class="vp-title">Data Validation Diagnostic Results</h3>
+                <p class="vp-sub">Continuous integrity checks evaluating schema compliance, primary key uniqueness, and numeric consistency.</p>
+              </div>
+
+              <div class="vp-actions">
+                <div class="validation-filter-tabs">
+                  <button class="v-tab active" data-filter="all">All Diagnostics (6)</button>
+                  <button class="v-tab" data-filter="passed">Passed (5)</button>
+                  <button class="v-tab" data-filter="warning">Warnings (1)</button>
+                </div>
+                <button class="btn-rescan-diagnostics" id="runValidationScanBtn">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                  Re-Scan
+                </button>
+              </div>
+            </div>
+
+            <!-- 6 Diagnostic Result Cards Grid -->
+            <div class="diagnostics-grid" id="diagnosticsContainer">
+              
+              <!-- Diagnostic 1: Missing values -->
+              <div class="diag-card diag-passed" data-diag-status="passed">
+                <div class="diag-top">
+                  <div class="diag-category-title">
+                    <span class="diag-status-icon passed">✓</span>
+                    <span>Missing Values</span>
+                  </div>
+                  <span class="diag-count-badge passed">0 Nulls Detected</span>
+                </div>
+                <p class="diag-rule">Mandatory column null check</p>
+                <div class="diag-detail">All mandatory attributes (Date, SKU, Product Name, Current Stock) are 100% complete across all processed rows.</div>
+              </div>
+
+              <!-- Diagnostic 2: Duplicate records -->
+              <div class="diag-card diag-passed" data-diag-status="passed">
+                <div class="diag-top">
+                  <div class="diag-category-title">
+                    <span class="diag-status-icon passed">✓</span>
+                    <span>Duplicate Records</span>
+                  </div>
+                  <span class="diag-count-badge passed">0 Collisions</span>
+                </div>
+                <p class="diag-rule">Composite key uniqueness (SKU + Date)</p>
+                <div class="diag-detail">Zero duplicate key collisions across 124,500 historical rows. Primary keys are strictly distinct.</div>
+              </div>
+
+              <!-- Diagnostic 3: Invalid data types -->
+              <div class="diag-card diag-passed" data-diag-status="passed">
+                <div class="diag-top">
+                  <div class="diag-category-title">
+                    <span class="diag-status-icon passed">✓</span>
+                    <span>Invalid Data Types</span>
+                  </div>
+                  <span class="diag-count-badge passed">0 Type Mismatches</span>
+                </div>
+                <p class="diag-rule">Numeric parsing &amp; type casting</p>
+                <div class="diag-detail">Units, currency costs, and lead times conform to numeric float/integer constraints without type errors.</div>
+              </div>
+
+              <!-- Diagnostic 4: Missing SKU IDs -->
+              <div class="diag-card diag-passed" data-diag-status="passed">
+                <div class="diag-top">
+                  <div class="diag-category-title">
+                    <span class="diag-status-icon passed">✓</span>
+                    <span>Missing SKU IDs</span>
+                  </div>
+                  <span class="diag-count-badge passed">Strict Passed</span>
+                </div>
+                <p class="diag-rule">Foreign key integrity check</p>
+                <div class="diag-detail">100% of imported SKUs map directly to verified items in the master product catalog. 0 orphan rows.</div>
+              </div>
+
+              <!-- Diagnostic 5: Invalid dates -->
+              <div class="diag-card diag-passed" data-diag-status="passed">
+                <div class="diag-top">
+                  <div class="diag-category-title">
+                    <span class="diag-status-icon passed">✓</span>
+                    <span>Invalid Dates</span>
+                  </div>
+                  <span class="diag-count-badge passed">ISO-8601 Valid</span>
+                </div>
+                <p class="diag-rule">Calendar syntax &amp; chronological sequence</p>
+                <div class="diag-detail">Timestamps strictly conform to YYYY-MM-DD. No future dates, out-of-order logs, or leap-year distortions.</div>
+              </div>
+
+              <!-- Diagnostic 6: Negative or inconsistent quantities -->
+              <div class="diag-card diag-warning" data-diag-status="warning">
+                <div class="diag-top">
+                  <div class="diag-category-title">
+                    <span class="diag-status-icon warning">⚠️</span>
+                    <span>Negative Quantities</span>
+                  </div>
+                  <span class="diag-count-badge warning">1 Warning Resolved</span>
+                </div>
+                <p class="diag-rule">Non-negative stock balance assertion</p>
+                <div class="diag-detail">Detected 1 negative return entry in Bayonne terminal; automatically flagged and normalized as customer return credit.</div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- 7. IMPORT HISTORY TABLE -->
+          <div class="import-history-card">
+            <div class="table-card-head">
+              <div>
+                <h3 class="table-card-title">Import &amp; Ingestion History</h3>
+                <p class="table-card-desc">Detailed audit trail of uploaded files, records processed, throughput status, and execution logs.</p>
+              </div>
+
+              <div class="table-card-actions">
+                <div class="forecast-search-box">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  <input type="text" id="importHistorySearch" placeholder="Search file name or user..." class="search-input-sm">
+                </div>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="import-history-table">
+                <thead>
+                  <tr>
+                    <th>File Name</th>
+                    <th>Import Date</th>
+                    <th>Records Processed</th>
+                    <th>Successful</th>
+                    <th>Failed</th>
+                    <th>Status</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="importHistoryTableBody">
+                  <!-- Dynamically rendered or pre-populated via data.js -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ================= PRODUCT DETAILS SIDE PANEL (SLIDING DRAWER) ================= -->
+  <div class="drawer-backdrop" id="productDrawerBackdrop" aria-hidden="true"></div>
+  <aside class="details-drawer" id="productDetailsDrawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div class="drawer-product-meta">
+        <span class="drawer-category-tag" id="drawerCategory">Electronics</span>
+        <h3 class="drawer-product-title" id="drawerTitle">Jaunt 360 Camera</h3>
+        <span class="drawer-sku-code" id="drawerSku">SKU1337262032</span>
+      </div>
+      <button class="drawer-close-btn" id="closeDrawerBtn" title="Close details panel" aria-label="Close">×</button>
+    </div>
+
+    <div class="drawer-scrollable-body">
+      <!-- Hero Image & Status Banner -->
+      <div class="drawer-hero-banner">
+        <div class="drawer-img-wrap">
+          <img src="./assets/camera_360.jpg" alt="Product Image" id="drawerImage" class="drawer-hero-img">
+        </div>
+        <div class="drawer-badge-stack">
+          <span class="drawer-status-badge critical" id="drawerStatusBadge">Critical</span>
+          <span class="drawer-demand-badge high" id="drawerDemandBadge">⚡ High Demand</span>
+        </div>
+      </div>
+
+      <!-- Quick 4-KPI Metric Strip -->
+      <div class="drawer-kpi-strip">
+        <div class="drawer-kpi-box">
+          <span class="d-kpi-label">Current Stock</span>
+          <strong class="d-kpi-val" id="drawerOnHand">13</strong>
+          <span class="d-kpi-sub">Units on hand</span>
+        </div>
+        <div class="drawer-kpi-box">
+          <span class="d-kpi-label">Safety Stock</span>
+          <strong class="d-kpi-val" id="drawerSafetyStock">22</strong>
+          <span class="d-kpi-sub">Min buffer</span>
+        </div>
+        <div class="drawer-kpi-box">
+          <span class="d-kpi-label">Reorder Point</span>
+          <strong class="d-kpi-val" id="drawerRop">123</strong>
+          <span class="d-kpi-sub">Trigger level</span>
+        </div>
+        <div class="drawer-kpi-box">
+          <span class="d-kpi-label">Days Supply</span>
+          <strong class="d-kpi-val" id="drawerDaysSupply">1.8d</strong>
+          <span class="d-kpi-sub alert">Stockout risk</span>
+        </div>
+      </div>
+
+      <!-- Section 1: Stock Availability & Warehouse Allocation -->
+      <div class="drawer-section">
+        <h4 class="drawer-section-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+          Stock Availability & Locations
+        </h4>
+        <div class="drawer-specs-grid">
+          <div class="spec-row"><span>Available for Sale:</span> <strong id="drawerAvailable">13 units</strong></div>
+          <div class="spec-row"><span>Reserved (In Orders):</span> <strong>4 units</strong></div>
+          <div class="spec-row"><span>Inbound Shipment:</span> <strong id="drawerInbound">0 units (PO Pending)</strong></div>
+          <div class="spec-row"><span>Primary Warehouse:</span> <strong id="drawerLocation">Bayonne Terminal, NJ</strong></div>
+          <div class="spec-row"><span>Stock Valuation:</span> <strong id="drawerValuation">$7,475.00</strong></div>
+          <div class="spec-row"><span>Inventory Health:</span> <strong class="color-alert" id="drawerHealth">Below Safety Stock</strong></div>
+        </div>
+      </div>
+
+      <!-- Section 2: Demand Velocity & Forecasting -->
+      <div class="drawer-section">
+        <h4 class="drawer-section-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+          Demand Information & Velocity
+        </h4>
+        <div class="drawer-specs-grid">
+          <div class="spec-row"><span>Daily Run Rate:</span> <strong id="drawerDailyRate">7.2 units / day</strong></div>
+          <div class="spec-row"><span>30-Day Projected Demand:</span> <strong id="drawerEstDemand">100+ units</strong></div>
+          <div class="spec-row"><span>Economic Order Qty (EOQ):</span> <strong id="drawerEoq">85 units</strong></div>
+          <div class="spec-row"><span>Forecast Accuracy (WAPE):</span> <strong class="color-accent" id="drawerWape">96.2% confidence</strong></div>
+          <div class="spec-row"><span>Demand Trend:</span> <strong>Accelerating (+18%)</strong></div>
+        </div>
+      </div>
+
+      <!-- Section 3: Supplier Details -->
+      <div class="drawer-section">
+        <h4 class="drawer-section-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+          Supplier Details & Procurement
+        </h4>
+        <div class="drawer-specs-grid">
+          <div class="spec-row"><span>Primary Supplier:</span> <strong id="drawerSupplier">Jaunt Technologies</strong></div>
+          <div class="spec-row"><span>Replenishment Lead Time:</span> <strong id="drawerLeadTime">14 Business Days</strong></div>
+          <div class="spec-row"><span>Unit Cost:</span> <strong id="drawerCost">$575.00</strong></div>
+          <div class="spec-row"><span>Wholesale Margin:</span> <strong>38.5%</strong></div>
+          <div class="spec-row"><span>Min Order Qty (MOQ):</span> <strong>25 units</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drawer Action Footer -->
+    <div class="drawer-footer">
+      <button class="drawer-action-btn secondary" id="drawerAdjustStockBtn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+        Adjust Stock
+      </button>
+      <button class="drawer-action-btn primary" id="drawerCreatePoBtn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path><path d="M3 6h18"></path><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+        Create Purchase Order
+      </button>
+    </div>
+  </aside>
+
+  <!-- Modal 1: Place Purchase Order (PO) -->
+  <div class="modal-backdrop" id="reorderModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-subtitle">Replenishment Workflow</span>
+          <h3 class="modal-title" id="modalPoTitle">Create Purchase Order (PO-9402)</h3>
+        </div>
+        <button class="modal-close-btn" id="closePoModalBtn" title="Close" aria-label="Close modal">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-product-summary">
+          <img src="./assets/camera_360.jpg" alt="Product" id="modalProductImg" class="modal-prod-thumb">
+          <div class="modal-prod-details">
+            <h4 id="modalProdName">Jaunt 360 Camera</h4>
+            <span class="modal-sku" id="modalProdSku">SKU: SKU1337262032 • Supplier: Jaunt Optics</span>
+            <div class="modal-stock-stats">
+              <span>On Hand: <strong id="modalOnHand">13 units</strong></span>
+              <span>Daily Run-Rate: <strong id="modalDailyRate">7.2 units/day</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row-grid">
+          <div class="form-group">
+            <label for="poQuantityInput" class="form-label">Order Quantity (Units):</label>
+            <div class="quantity-control">
+              <button class="qty-btn" id="qtyMinus">-</button>
+              <input type="number" id="poQuantityInput" value="85" min="1" max="500" class="qty-input">
+              <button class="qty-btn" id="qtyPlus">+</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="poDestinationSelect" class="form-label">Destination Warehouse:</label>
+            <select id="poDestinationSelect" class="form-select">
+              <option value="bayonne">Bayonne Terminal, NJ (Central)</option>
+              <option value="dallas">Dallas Regional DC, TX</option>
+              <option value="rotterdam">Rotterdam European Hub</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="po-financials-card">
+          <div class="po-fin-row">
+            <span>Unit Cost:</span>
+            <strong id="modalUnitCost">$575.00</strong>
+          </div>
+          <div class="po-fin-row">
+            <span>Supplier Lead Time:</span>
+            <strong id="modalLeadTime">14 Days (Est. Arrival: in 2 weeks)</strong>
+          </div>
+          <div class="po-fin-row total">
+            <span>Total PO Amount:</span>
+            <strong class="total-price" id="modalTotalPrice">$48,875.00</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-secondary" id="cancelPoBtn">Cancel</button>
+        <button class="btn-primary-glow" id="confirmPoBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          Confirm & Dispatch PO
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Add New SKU -->
+  <div class="modal-backdrop" id="newSkuModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-subtitle">Catalog Management</span>
+          <h3 class="modal-title">Register New Product SKU</h3>
+        </div>
+        <button class="modal-close-btn" id="closeSkuModalBtn" title="Close" aria-label="Close modal">×</button>
+      </div>
+
+      <form id="newSkuForm" class="modal-body">
+        <div class="form-row-grid">
+          <div class="form-group">
+            <label class="form-label" for="newSkuName">Product Title *</label>
+            <input type="text" id="newSkuName" required placeholder="e.g. Apex 4K Drone Gimbal" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="newSkuCode">SKU Code *</label>
+            <input type="text" id="newSkuCode" required placeholder="e.g. SKU9948201" class="form-input">
+          </div>
+        </div>
+
+        <div class="form-row-grid">
+          <div class="form-group">
+            <label class="form-label" for="newSkuCategory">Category</label>
+            <select id="newSkuCategory" class="form-select">
+              <option value="Electronics">Electronics</option>
+              <option value="Industrial IoT">Industrial IoT</option>
+              <option value="Health & Wellness">Health & Wellness</option>
+              <option value="Smart Home">Smart Home</option>
+              <option value="Apparel">Apparel</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="newSkuSupplier">Supplier Name</label>
+            <input type="text" id="newSkuSupplier" required placeholder="e.g. Apex Dynamics" class="form-input">
+          </div>
+        </div>
+
+        <div class="form-row-grid">
+          <div class="form-group">
+            <label class="form-label" for="newSkuCost">Unit Cost ($)</label>
+            <input type="number" id="newSkuCost" required min="1" step="0.01" value="249.00" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="newSkuOnHand">Initial Units On Hand</label>
+            <input type="number" id="newSkuOnHand" required min="0" value="45" class="form-input">
+          </div>
+        </div>
+
+        <div class="form-row-grid">
+          <div class="form-group">
+            <label class="form-label" for="newSkuDemand">Initial Demand Velocity</label>
+            <select id="newSkuDemand" class="form-select">
+              <option value="High">⚡ High</option>
+              <option value="Medium" selected>⚡ Medium</option>
+              <option value="Low">⚡ Low</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="newSkuLead">Supplier Lead Time (Days)</label>
+            <input type="number" id="newSkuLead" required min="1" value="10" class="form-input">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="cancelSkuBtn">Cancel</button>
+          <button type="submit" class="btn-primary-glow">Save SKU to Catalog</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Data Source Details Modal -->
+  <div class="modal-backdrop" id="sourceDetailsModal" aria-hidden="true">
+    <div class="modal-card source-modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-subtitle" id="sdSubtitle">Enterprise Data Pipeline</span>
+          <h3 class="modal-title" id="sdTitle">Historical Sales Data Pipeline</h3>
+        </div>
+        <button class="modal-close-btn" id="closeSourceModalBtn" title="Close" aria-label="Close modal">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="source-hero-strip">
+          <div class="sh-box">
+            <span class="sh-label">Connection Status</span>
+            <div class="sh-val status-connected" id="sdStatus">Connected • Active</div>
+          </div>
+          <div class="sh-box">
+            <span class="sh-label">Sync Cadence</span>
+            <div class="sh-val" id="sdSync">Daily at 04:00 UTC</div>
+          </div>
+          <div class="sh-box">
+            <span class="sh-label">Active Records</span>
+            <div class="sh-val" id="sdRecords">124,500 rows</div>
+          </div>
+          <div class="sh-box">
+            <span class="sh-label">Pipeline Health</span>
+            <div class="sh-val text-emerald" id="sdHealth">100% Validated</div>
+          </div>
+        </div>
+
+        <div class="source-desc-callout" id="sdDesc">
+          Daily transaction records, actual orders fulfilled, promotion lifts, and sales velocity.
+        </div>
+
+        <!-- Technical Connection Specs -->
+        <div class="source-specs-grid">
+          <div class="spec-row"><span>Ingestion Protocol:</span> <strong id="sdProtocol">Automated Cloud ETL (Snowflake Data Share)</strong></div>
+          <div class="spec-row"><span>Authentication Mode:</span> <strong>OAuth 2.0 / Mutual TLS Verified</strong></div>
+          <div class="spec-row"><span>Schema Version:</span> <strong>v2.4.0 (StockWise Standard)</strong></div>
+          <div class="spec-row"><span>Field Count:</span> <strong id="sdFieldsCount">14 Attributes Mapped</strong></div>
+          <div class="spec-row"><span>Last Success Timestamp:</span> <strong id="sdLastSync">Today at 09:40:12 AM UTC</strong></div>
+        </div>
+
+        <!-- Sample Records Preview -->
+        <h4 class="modal-subheading" style="margin-top: 1rem;">Recent Ingestion Sample Telemetry</h4>
+        <div class="table-responsive">
+          <table class="source-sample-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>SKU ID</th>
+                <th>Units Sold</th>
+                <th>Channel</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>2026-11-04</td>
+                <td><code>SKU1337262032</code></td>
+                <td>7 units</td>
+                <td>Direct / E-Commerce</td>
+                <td><span class="map-status-pill mapped">Verified ✓</span></td>
+              </tr>
+              <tr>
+                <td>2026-11-04</td>
+                <td><code>SKU8839104</code></td>
+                <td>5 units</td>
+                <td>B2B Enterprise</td>
+                <td><span class="map-status-pill mapped">Verified ✓</span></td>
+              </tr>
+              <tr>
+                <td>2026-11-04</td>
+                <td><code>SKU9912041</code></td>
+                <td>4 units</td>
+                <td>Regional Distributor</td>
+                <td><span class="map-status-pill mapped">Verified ✓</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-secondary" id="closeSourceFooterBtn">Close</button>
+        <button class="btn-primary-glow" id="triggerSourceSyncBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path></svg>
+          Trigger Immediate Ingestion Sync
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Import History Log Modal -->
+  <div class="modal-backdrop" id="importLogModal" aria-hidden="true">
+    <div class="modal-card log-modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-subtitle">Ingestion Audit Report</span>
+          <h3 class="modal-title" id="ilTitle">Execution Log: q4_inventory_master_2026.csv</h3>
+        </div>
+        <button class="modal-close-btn" id="closeLogModalBtn" title="Close" aria-label="Close modal">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="log-metrics-strip">
+          <div class="lm-box">
+            <span class="lm-label">Records Processed</span>
+            <div class="lm-val" id="ilProcessed">24,500</div>
+          </div>
+          <div class="lm-box">
+            <span class="lm-label">Successfully Ingested</span>
+            <div class="lm-val text-emerald" id="ilSuccess">24,500 (100%)</div>
+          </div>
+          <div class="lm-box">
+            <span class="lm-label">Failed / Discarded</span>
+            <div class="lm-val" id="ilFailed">0</div>
+          </div>
+          <div class="lm-box">
+            <span class="lm-label">Execution Duration</span>
+            <div class="lm-val">1.28s (19.1 MB/s)</div>
+          </div>
+        </div>
+
+        <h4 class="modal-subheading" style="margin-top: 1rem;">Verification Checks Breakdown</h4>
+        <div class="checks-pill-row">
+          <span class="chk-pill pass">✓ Schema Types: 100% OK</span>
+          <span class="chk-pill pass">✓ Primary Key Collision: 0</span>
+          <span class="chk-pill pass">✓ Null Imputation: Passed</span>
+          <span class="chk-pill pass">✓ Checksum: SHA-256 Validated</span>
+        </div>
+
+        <h4 class="modal-subheading" style="margin-top: 0.85rem;">Raw Execution Telemetry Stream</h4>
+        <div class="telemetry-terminal-box" id="ilTelemetryStream">
+[09:42:01.102] INGEST_JOB_START: Allocated parser worker thread #3 for q4_inventory_master_2026.csv
+[09:42:01.145] MIME_VERIFIED: text/csv (UTF-8 encoding confirmed, BOM omitted)
+[09:42:01.320] SCHEMA_MAPPING: Auto-detected 8 header mappings with 100% confidence
+[09:42:01.610] VALIDATION_PASS_1: 24,500 rows scanned for null primary keys — 0 errors
+[09:42:01.890] VALIDATION_PASS_2: Numeric type constraints validated for units and unit costs
+[09:42:02.115] FOREIGN_KEY_CHECK: 100% SKU IDs verified against Master Catalog registry
+[09:42:02.380] TRANSACTION_COMMIT: 24,500 records committed to operational tables in 1,278ms
+[09:42:02.384] INGEST_JOB_COMPLETE: Ingestion job completed successfully with status 200 OK
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-secondary" id="closeLogFooterBtn">Close</button>
+        <button class="btn-primary-glow" id="downloadLogReportBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          Download Audit Log (JSON)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification Drawer / Popover -->
+  <div class="popover-panel" id="notificationsPopover">
+    <div class="popover-header">
+      <span class="popover-title">Inventory Intelligence Alerts</span>
+      <span class="badge-unread">3 Unread</span>
+    </div>
+    <div class="alerts-stream">
+      <div class="alert-stream-item urgent">
+        <span class="stream-dot dot-red"></span>
+        <div class="stream-text">
+          <div class="stream-head">Critical Stockout Imminent</div>
+          <div class="stream-sub">Jaunt 360 Camera on hand (13) is below Safety Stock (22).</div>
+          <span class="stream-time">12 minutes ago</span>
+        </div>
+      </div>
+      <div class="alert-stream-item warning">
+        <span class="stream-dot dot-yellow"></span>
+        <div class="stream-text">
+          <div class="stream-head">Shipment Delay Notice</div>
+          <div class="stream-sub">PO-9310 from Bayonne to Rotterdam delayed by +2 days.</div>
+          <span class="stream-time">1 hour ago</span>
+        </div>
+      </div>
+      <div class="alert-stream-item info">
+        <span class="stream-dot dot-purple"></span>
+        <div class="stream-text">
+          <div class="stream-head">Model Retraining Complete</div>
+          <div class="stream-sub">XGBoost seasonal forecasts refreshed with 99.1% confidence.</div>
+          <span class="stream-time">3 hours ago</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Profile Popover -->
+  <div class="popover-panel profile-popover" id="profilePopover">
+    <div class="profile-card-header">
+      <img src="./assets/user_avatar.jpg" alt="Sarah Jenkins" class="profile-lg-avatar">
+      <div>
+        <div class="profile-name">Sarah Jenkins</div>
+        <div class="profile-role">VP of Supply Chain & Ops</div>
+      </div>
+    </div>
+    <div class="profile-menu-links">
+      <div class="p-link"><span>Organization:</span> <strong>Global Commerce Labs</strong></div>
+      <div class="p-link"><span>Permissions:</span> <strong>Admin / Purchasing</strong></div>
+      <div class="p-link"><span>Active Warehouse:</span> <strong>Bayonne Central NJ</strong></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification System -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- App Logic -->
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

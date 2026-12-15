@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>StockWise Intelligence — Technical Project Audit & Progress Report</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+    @page {
+      size: A4 portrait;
+      margin: 16mm 14mm 16mm 14mm;
+      @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: 'Inter', sans-serif;
+        font-size: 8pt;
+        color: #8b859f;
+      }
+      @bottom-left {
+        content: "StockWise Intelligence — Technical Audit Report (Nov 2026)";
+        font-family: 'Inter', sans-serif;
+        font-size: 8pt;
+        color: #8b859f;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      font-size: 9.2pt;
+      line-height: 1.5;
+      color: #2b253e;
+      background: #ffffff;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Cover / Title Block */
+    .report-header {
+      background: linear-gradient(135deg, #1e1338 0%, #2e1c5a 50%, #432874 100%);
+      color: #ffffff;
+      padding: 24px 28px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      position: relative;
+      box-shadow: 0 4px 16px rgba(30, 19, 56, 0.15);
+    }
+
+    .report-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+      padding-bottom: 8px;
+    }
+
+    .brand-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 13pt;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #c4b5fd;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-badge {
+      background: rgba(236, 72, 153, 0.25);
+      border: 1px solid rgba(236, 72, 153, 0.5);
+      color: #fbcfe8;
+      font-size: 7.5pt;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .report-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 20pt;
+      font-weight: 700;
+      line-height: 1.2;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+
+    .report-subtitle {
+      font-size: 10pt;
+      color: #ddd6fe;
+      margin-bottom: 14px;
+      font-weight: 400;
+    }
+
+    .report-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+
+    .meta-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .meta-label {
+      font-size: 6.8pt;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #a78bfa;
+      font-weight: 600;
+    }
+
+    .meta-val {
+      font-size: 8.8pt;
+      font-weight: 600;
+      color: #ffffff;
+      margin-top: 2px;
+    }
+
+    /* Executive Scorecards */
+    .kpi-summary-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .kpi-card {
+      background: #f8f6fc;
+      border: 1px solid #e5def5;
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+    }
+
+    .kpi-card.purple::before { background: #7c3aed; }
+    .kpi-card.green::before { background: #059669; }
+    .kpi-card.blue::before { background: #2563eb; }
+    .kpi-card.amber::before { background: #d97706; }
+    .kpi-card.pink::before { background: #ec4899; }
+
+    .kpi-num {
+      font-family: 'Outfit', sans-serif;
+      font-size: 15pt;
+      font-weight: 700;
+      color: #1e1b2e;
+      line-height: 1.1;
+      margin-top: 2px;
+    }
+
+    .kpi-title {
+      font-size: 7.2pt;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #6d6682;
+      margin-top: 4px;
+    }
+
+    .kpi-sub {
+      font-size: 6.8pt;
+      color: #8b859f;
+      margin-top: 2px;
+    }
+
+    /* Typography & Sections */
+    h2.section-heading {
+      font-family: 'Outfit', sans-serif;
+      font-size: 12.5pt;
+      font-weight: 700;
+      color: #1e1338;
+      border-bottom: 2px solid #7c3aed;
+      padding-bottom: 4px;
+      margin-top: 18px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    h2.section-heading .sec-tag {
+      font-family: 'Inter', sans-serif;
+      font-size: 7.5pt;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: #ede9fe;
+      color: #6d28d9;
+    }
+
+    h3.sub-heading {
+      font-family: 'Outfit', sans-serif;
+      font-size: 10pt;
+      font-weight: 600;
+      color: #3b2d54;
+      margin-top: 10px;
+      margin-bottom: 6px;
+    }
+
+    p {
+      margin-bottom: 8px;
+      color: #352f4c;
+    }
+
+    ul, ol {
+      margin-left: 18px;
+      margin-bottom: 8px;
+    }
+
+    li {
+      margin-bottom: 4px;
+    }
+
+    strong {
+      color: #1a162b;
+      font-weight: 600;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px 0;
+      font-size: 8.2pt;
+    }
+
+    th {
+      background: #f1edfb;
+      color: #433878;
+      font-weight: 600;
+      text-align: left;
+      padding: 6px 8px;
+      border: 1px solid #ddd6fe;
+      font-size: 7.8pt;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    td {
+      padding: 5px 8px;
+      border: 1px solid #e5def5;
+      color: #332d47;
+      vertical-align: top;
+    }
+
+    tr:nth-child(even) td {
+      background: #faf8fd;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 7.2pt;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .badge-implemented { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+    .badge-partial { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+    .badge-not-implemented { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+    .badge-planned { background: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe; }
+
+    /* Callout Boxes */
+    .callout {
+      border-left: 3px solid #7c3aed;
+      background: #f8f6fc;
+      padding: 8px 12px;
+      border-radius: 0 6px 6px 0;
+      margin: 8px 0;
+      font-size: 8.5pt;
+    }
+
+    .callout.warning {
+      border-left-color: #d97706;
+      background: #fffbeb;
+      color: #78350f;
+    }
+
+    .callout.danger {
+      border-left-color: #e11d48;
+      background: #fff1f2;
+      color: #881337;
+    }
+
+    .callout.success {
+      border-left-color: #059669;
+      background: #ecfdf5;
+      color: #064e3b;
+    }
+
+    .callout-title {
+      font-weight: 700;
+      font-size: 8.8pt;
+      margin-bottom: 2px;
+    }
+
+    /* Math formula display */
+    .formula-block {
+      background: #f4f1fa;
+      border: 1px solid #e2dbf2;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 8pt;
+      color: #2e1065;
+      margin: 6px 0;
+      line-height: 1.4;
+    }
+
+    /* Code & File tree */
+    .code-tree {
+      background: #181329;
+      color: #ddd6fe;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 7.2pt;
+      padding: 10px 14px;
+      border-radius: 8px;
+      line-height: 1.35;
+      margin: 8px 0;
+      white-space: pre-wrap;
+    }
+
+    /* Page Breaks */
+    .page-break {
+      page-break-before: always;
+    }
+
+    .avoid-break {
+      page-break-inside: avoid;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== COVER / HEADER ==================== -->
+  <div class="report-header">
+    <div class="report-brand">
+      <div class="brand-title">
+        <span>⚡ StockWise Intelligence</span>
+      </div>
+      <span class="brand-badge">Audit Report • Comprehensive</span>
+    </div>
+    <h1 class="report-title">Technical Project Audit & Progress Report</h1>
+    <div class="report-subtitle">
+      Intelligent Inventory Demand Forecasting and Reorder Optimization System
+    </div>
+    <div class="report-meta-grid">
+      <div class="meta-item">
+        <span class="meta-label">Audit Date</span>
+        <span class="meta-val">November 14, 2026</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Auditor Scope</span>
+        <span class="meta-val">Inspection-Only Verification</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Primary Stack</span>
+        <span class="meta-val">Vite / HTML5 / JS / Python 3.14</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Overall Completion</span>
+        <span class="meta-val">~35% (Reasoned Estimate)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== EXECUTIVE SCORECARDS ==================== -->
+  <div class="kpi-summary-strip">
+    <div class="kpi-card purple">
+      <div class="kpi-num">35%</div>
+      <div class="kpi-title">Overall Progress</div>
+      <div class="kpi-sub">Weighted 5 Pillars</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-num">14 / 14</div>
+      <div class="kpi-title">Unit Tests Passing</div>
+      <div class="kpi-sub">100% Math Verified</div>
+    </div>
+    <div class="kpi-card blue">
+      <div class="kpi-num">5 Pages</div>
+      <div class="kpi-title">Frontend UI</div>
+      <div class="kpi-sub">Glassmorphism Live</div>
+    </div>
+    <div class="kpi-card amber">
+      <div class="kpi-num">0 / 1</div>
+      <div class="kpi-title">Real Datasets</div>
+      <div class="kpi-sub">H&M Data Missing</div>
+    </div>
+    <div class="kpi-card pink">
+      <div class="kpi-num">0 Models</div>
+      <div class="kpi-title">ML Forecasting</div>
+      <div class="kpi-sub">Mock UI Curves Only</div>
+    </div>
+  </div>
+
+  <!-- ==================== SECTION 1: OVERALL STATUS ==================== -->
+  <div class="avoid-break">
+    <h2 class="section-heading">
+      <span>1. Overall Project Status</span>
+      <span class="sec-tag">Milestone Audit</span>
+    </h2>
+
+    <p>
+      StockWise Intelligence is designed as an intelligent inventory replenishment and demand forecasting suite for direct-to-consumer (D2C) brands. An in-depth technical inspection of the repository files, directory tree, build environment, and test suites was conducted to evaluate real implementation status versus planned specifications.
+    </p>
+
+    <h3 class="sub-heading">Weighted Completion Percentage: 35.0%</h3>
+    <p>
+      The completion score is calculated using an objective, weighted distribution across the core architectural pillars:
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Pillar / Architectural Component</th>
+          <th>Weight</th>
+          <th>Implementation Status</th>
+          <th>Pillar Progress</th>
+          <th>Weighted Contribution</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Frontend UI &amp; Dashboard</strong></td>
+          <td>25%</td>
+          <td><span class="badge badge-implemented">Implemented</span></td>
+          <td>88% complete (5 full pages, modals, tables, drawer, simulator)</td>
+          <td><strong>22.0%</strong></td>
+        </tr>
+        <tr>
+          <td><strong>Inventory Replenishment Math</strong></td>
+          <td>20%</td>
+          <td><span class="badge badge-partial">Partially Implemented</span></td>
+          <td>65% complete (Continuous review math, MOQ, priority logic; no backtesting)</td>
+          <td><strong>13.0%</strong></td>
+        </tr>
+        <tr>
+          <td><strong>Data Engineering &amp; Preprocessing</strong></td>
+          <td>25%</td>
+          <td><span class="badge badge-not-implemented">Not Implemented</span></td>
+          <td>0% complete (Real datasets absent; no time-series cleaning or aggregation)</td>
+          <td><strong>0.0%</strong></td>
+        </tr>
+        <tr>
+          <td><strong>Machine Learning &amp; Forecasting</strong></td>
+          <td>20%</td>
+          <td><span class="badge badge-not-implemented">Not Implemented</span></td>
+          <td>0% complete (No models trained; no lag features; hardcoded UI metrics)</td>
+          <td><strong>0.0%</strong></td>
+        </tr>
+        <tr>
+          <td><strong>Backend API &amp; Persistence</strong></td>
+          <td>10%</td>
+          <td><span class="badge badge-not-implemented">Not Implemented</span></td>
+          <td>0% complete (No FastAPI/Flask API; no SQLite DB; Streamlit app missing)</td>
+          <td><strong>0.0%</strong></td>
+        </tr>
+        <tr style="background: #f1edfb; font-weight: bold;">
+          <td>Total Weighted System Completion</td>
+          <td>100%</td>
+          <td>—</td>
+          <td>—</td>
+          <td><strong>35.0%</strong></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout warning">
+      <div class="callout-title">⚠️ Key Audit Finding: Architectural Shift from Streamlit to Vite Web App</div>
+      The repository specifications (<code>AGENTS.md</code> and <code>README.md</code>) describe a multi-page Python Streamlit application (<code>app.py</code>). However, the actual implementation has evolved into a client-side Vite application in <code>Frontend/</code>. The Streamlit script <code>app.py</code> is absent from disk, causing Streamlit launch commands to fail. The Vite frontend, however, builds cleanly in 196ms.
+    </div>
+  </div>
+
+  <!-- ==================== SECTION 2: FRONTEND & UI ==================== -->
+  <div class="avoid-break page-break">
+    <h2 class="section-heading">
+      <span>2. Frontend &amp; User Interface</span>
+      <span class="sec-tag">88% Complete</span>
+    </h2>
+
+    <p>
+      The frontend workspace in <code>Frontend/</code> represents the most mature component of the project. It features a desktop-first, glassmorphism visual identity matching modern SaaS dashboard aesthetics.
+    </p>
+
+    <h3 class="sub-heading">Implemented Pages &amp; Capabilities</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Page View</th>
+          <th>Key UI Modules Implemented</th>
+          <th>Interactivity Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. Overview Dashboard</strong><br><code>#view-overview</code></td>
+          <td>
+            • Executive KPI cards (Total SKUs: 1,420, Low Stock: 227, Value: $328.4K, Reorders: 43)<br>
+            • Sales Velocity &amp; Demand Trend chart with 7-day rolling average<br>
+            • Catalog breakdown donut chart<br>
+            • Prioritized low-stock alerts feed and recent inventory activity log
+          </td>
+          <td><span class="badge badge-implemented">Interactive</span><br>Warehouse &amp; date range dropdowns functional.</td>
+        </tr>
+        <tr>
+          <td><strong>2. Inventory Management</strong><br><code>#view-inventory</code></td>
+          <td>
+            • 4 inventory summary status cards (In Stock, Low Stock, Critical, Out of Stock)<br>
+            • Horizontal analytics bar (Stock distribution % and inventory value by category)<br>
+            • 10-column interactive catalog table with search, category, supplier, stock status filters<br>
+            • Slide-out product details drawer (<code>#productDetailsDrawer</code>)
+          </td>
+          <td><span class="badge badge-implemented">Interactive</span><br>Multi-column sort, row checkboxes, bulk actions, CSV export.</td>
+        </tr>
+        <tr>
+          <td><strong>3. Demand Forecasting</strong><br><code>#view-forecasting</code></td>
+          <td>
+            • Horizon selectors (7d, 14d, 30d, 60d, 90d) and SKU selector<br>
+            • Time-series canvas with historical actuals, forecast trajectory, and 95% confidence bands<br>
+            • Model benchmark comparison table (Ensemble, DeepAR, Auto-ARIMA, Moving Average)<br>
+            • "What-If" scenario simulator with sliders for Price Delta, Promo Lift, Lead Shock
+          </td>
+          <td><span class="badge badge-implemented">Interactive</span><br>Canvas updates on slider input; metrics reflect mock benchmarks.</td>
+        </tr>
+        <tr>
+          <td><strong>4. Reorder Recommendations</strong><br><code>#view-reorders</code></td>
+          <td>
+            • 4 replenishment priority cards (Critical, High, Medium, Low)<br>
+            • Automated purchase order table with formula transparency (LTD, SS, ROP, Order Qty)<br>
+            • Reorder showcase carousel<br>
+            • Single PO modal (<code>#reorderModal</code>) and Batch PO dispatch modal (<code>#batchPoModal</code>)
+          </td>
+          <td><span class="badge badge-implemented">Interactive</span><br>PO generation, stock injection, and CSV order export.</td>
+        </tr>
+        <tr>
+          <td><strong>5. Data Management</strong><br><code>#view-data</code></td>
+          <td>
+            • Live pipeline status badges (<code>Active Ingestion Engine</code>, <code>4 Sources Connected</code>)<br>
+            • 4 connected enterprise data source cards (Sales History, Catalog, Inventory, Supplier)<br>
+            • 4-step workflow track &amp; drag-and-drop CSV/XLSX file upload dropzone (50MB threshold)<br>
+            • 8-field schema mapping workspace with auto-detect, reset, and validation<br>
+            • 6-category validation diagnostics panel with category filter tabs<br>
+            • Import history audit table with keyword search and execution log viewer modal
+          </td>
+          <td><span class="badge badge-implemented">Interactive</span><br>File drop parsing, mapping auto-detect, and modal logs.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 class="sub-heading">Design System &amp; Responsive Layout</h3>
+    <ul>
+      <li><strong>Glassmorphism Theme</strong>: Translucent frosted-glass panels (<code>backdrop-filter: blur(20px)</code>), soft lavender background canvas, violet primary accents (<code>#7c3aed</code>), vibrant pink secondary accents (<code>#ec4899</code>), emerald success indicators (<code>#059669</code>), and dark charcoal high-priority surfaces.</li>
+      <li><strong>Typography</strong>: Google Fonts Outfit (display headings) and Inter (body and data tables).</li>
+      <li><strong>Responsive Breakpoints</strong>: Verified media queries for <code>1400px</code>, <code>1280px</code>, <code>1024px</code>, and <code>768px</code>. Cards collapse cleanly from 4 columns to 2 and 1 column. Tables are contained in responsive overflow wrappers.</li>
+      <li><strong>Sidebar States</strong>: Icon-first desktop navigation rail (~80px) with floating tooltips (<code>.nav-tooltip</code>) and active pill indicators. An expanded text-label accordion toggle is not implemented.</li>
+      <li><strong>UX Magic Integration</strong>: <span class="badge badge-not-implemented">Not Exported / Not Integrated</span>. No design system tokens, Figma exports, or UX Magic plugins exist in the project files. The frontend was custom-built using HTML/CSS/JS.</li>
+    </ul>
+  </div>
+
+  <!-- ==================== SECTION 3: BACKEND & BUSINESS LOGIC ==================== -->
+  <div class="avoid-break page-break">
+    <h2 class="section-heading">
+      <span>3. Backend &amp; Business Logic</span>
+      <span class="sec-tag">Replenishment Math Verified</span>
+    </h2>
+
+    <p>
+      Core business logic resides in <code>src/inventory_logic.py</code>. It implements classic continuous-review stochastic inventory formulas with robust boundary checking, zero/negative clamping, and DataFrame enrichment.
+    </p>
+
+    <h3 class="sub-heading">Mathematical Inventory Formulas Implemented</h3>
+
+    <div class="formula-block">
+1. Expected Lead-Time Demand (d_L):
+   d_L = daily_demand * lead_time_days
+
+2. Safety Stock Buffer (SS):
+   SS = ceil( Z * sigma_d * sqrt(lead_time_days) )
+   [Default Z = 1.65 for 95% cycle service level; sigma_d = daily demand std dev]
+
+3. Reorder Point (ROP):
+   ROP = ceil( d_L + SS )
+
+4. Suggested Reorder Quantity (ROQ):
+   Net Inventory = Current Stock + Incoming Stock (In Transit)
+   Target Stock = ROP + (daily_demand * target_cover_days)
+   If Net Inventory <= ROP:
+       Suggested Order = max( MOQ, ceil( Target Stock - Net Inventory ) )
+   Else:
+       Suggested Order = 0
+    </div>
+
+    <h3 class="sub-heading">Classification &amp; Operational Functions</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Function Name</th>
+          <th>Implementation Type</th>
+          <th>Operational Rules / Logic</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>calculate_lead_time_demand</code></td>
+          <td><span class="badge badge-implemented">Actual Math</span></td>
+          <td>Computes $d_L = \bar{d} \times L$; clamps negative inputs to 0.0.</td>
+        </tr>
+        <tr>
+          <td><code>calculate_safety_stock</code></td>
+          <td><span class="badge badge-implemented">Actual Math</span></td>
+          <td>Computes $SS = \lceil Z \cdot \sigma_d \cdot \sqrt{L} \rceil$; returns 0 when $L=0$ or $\sigma_d=0$.</td>
+        </tr>
+        <tr>
+          <td><code>calculate_reorder_point</code></td>
+          <td><span class="badge badge-implemented">Actual Math</span></td>
+          <td>Computes $ROP = \lceil d_L + SS \rceil$. Triggers reorder when net stock drops to or below this level.</td>
+        </tr>
+        <tr>
+          <td><code>calculate_reorder_quantity</code></td>
+          <td><span class="badge badge-implemented">Actual Math</span></td>
+          <td>Evaluates net stock against target coverage (30 days); strictly enforces supplier MOQ.</td>
+        </tr>
+        <tr>
+          <td><code>determine_stock_status</code></td>
+          <td><span class="badge badge-implemented">Actual Logic</span></td>
+          <td>Classifies SKUs into <strong>Stockout</strong> (&le; 0), <strong>Critical</strong> (&le; SS), <strong>Low Stock</strong> (&le; ROP), <strong>Healthy</strong> (&gt; ROP), or <strong>Overstocked</strong> (&gt; ROP + 60&bar;d).</td>
+        </tr>
+        <tr>
+          <td><code>determine_reorder_priority</code></td>
+          <td><span class="badge badge-implemented">Actual Logic</span></td>
+          <td>Assigns action urgency: <strong>High</strong> (Stock &le; SS), <strong>Medium</strong> (Net &le; ROP), <strong>Low</strong>, or <strong>Adequate</strong>.</td>
+        </tr>
+        <tr>
+          <td><code>generate_recommendation_explanation</code></td>
+          <td><span class="badge badge-implemented">Actual Logic</span></td>
+          <td>Generates natural-language reasoning for procurement officers explaining order quantities.</td>
+        </tr>
+        <tr>
+          <td><code>enrich_inventory_dataframe</code></td>
+          <td><span class="badge badge-implemented">Actual Logic</span></td>
+          <td>Applies vectorized calculation across catalog DataFrames, appending 10 derived operational columns.</td>
+        </tr>
+        <tr>
+          <td><code>generate_illustrative_forecast</code></td>
+          <td><span class="badge badge-partial">Placeholder / Mock</span></td>
+          <td>Located in <code>src/demo_data.py</code>. Multiplies empirical mean daily sales by static day-of-week multipliers; not a trained ML model.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ==================== SECTION 4 & 5: DATA & ML ==================== -->
+  <div class="avoid-break page-break">
+    <h2 class="section-heading">
+      <span>4. Data Management &amp; Ingestion</span>
+      <span class="sec-tag">Synthetic Only</span>
+    </h2>
+
+    <p>
+      A strict inventory was conducted across the filesystem to evaluate dataset presence, cleaning scripts, and real data integration:
+    </p>
+
+    <ul>
+      <li><strong>H&amp;M Dataset Status</strong>: <span class="badge badge-not-implemented">Missing / Not Integrated</span>. Neither <code>articles.csv</code> nor <code>transactions_train.csv</code> exists in the project workspace, despite references in <code>AGENTS.md</code> and <code>README.md</code>.</li>
+      <li><strong>Real vs. Synthetic Data</strong>: <strong>100% of currently processed data is synthetic mock data.</strong> There are zero real transactional records in the codebase.</li>
+      <li><strong>Available Datasets</strong>:
+        <ol>
+          <li><code>src/demo_data.py</code>: Procedural synthetic catalog generator producing 165 SKUs across 6 categories (Electronics, Cosmetics, Apparel, Home &amp; Living, Nutrition, Sports) and 90-day mock daily sales.</li>
+          <li><code>Frontend/src/data.js</code>: 12 featured mock products, 30-day aggregate trends, 4 data source configurations, 6 validation diagnostics, and 5 historical import records.</li>
+        </ol>
+      </li>
+      <li><strong>Data Preprocessing Pipeline</strong>: <span class="badge badge-not-implemented">Not Implemented</span>. There are no scripts for missing-value imputation, outlier filtering, date standardizations, or transaction-to-daily-sales aggregation.</li>
+      <li><strong>File Upload &amp; Validation</strong>: The Frontend upload zone correctly handles file drag-and-drop, validates extensions (<code>.csv</code>, <code>.xlsx</code>), enforces a 50 MB threshold, and maps 8 schema columns. However, this is client-side only; records are not persisted to a backend database.</li>
+    </ul>
+
+    <h2 class="section-heading" style="margin-top: 24px;">
+      <span>5. Machine Learning &amp; Demand Forecasting</span>
+      <span class="sec-tag">Unbuilt Component</span>
+    </h2>
+
+    <div class="callout danger">
+      <div class="callout-title">🚨 Critical Gap: Zero Machine Learning Models Implemented or Trained</div>
+      No machine learning model has been trained, serialized, or evaluated. Algorithms displayed on the frontend (Ensemble Prophet + LightGBM, DeepAR, Auto-ARIMA) and metrics (e.g., WAPE: 5.8%, MAE: 3.42) are hardcoded mock demonstration strings.
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>ML Pipeline Stage</th>
+          <th>Status</th>
+          <th>Technical Details &amp; Current State</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Time-Series Aggregation</strong></td>
+          <td><span class="badge badge-not-implemented">Not Implemented</span></td>
+          <td>Raw transaction-level records have not been transformed into daily SKU demand series.</td>
+        </tr>
+        <tr>
+          <td><strong>Chronological Train / Test Split</strong></td>
+          <td><span class="badge badge-not-implemented">Not Implemented</span></td>
+          <td>No out-of-sample chronological cross-validation split logic exists to prevent lookahead leakage.</td>
+        </tr>
+        <tr>
+          <td><strong>Feature Engineering</strong></td>
+          <td><span class="badge badge-not-implemented">Not Implemented</span></td>
+          <td>No lag features ($t-1, t-7, t-14, t-28$), rolling averages, or holiday features are extracted.</td>
+        </tr>
+        <tr>
+          <td><strong>Baseline Forecasting Models</strong></td>
+          <td><span class="badge badge-partial">Mock Only</span></td>
+          <td><code>src/demo_data.py</code> contains only a day-of-week multiplier heuristic; no formal baseline classes exist.</td>
+        </tr>
+        <tr>
+          <td><strong>ML Forecasting Algorithms</strong></td>
+          <td><span class="badge badge-not-implemented">Not Implemented</span></td>
+          <td>No LightGBM, XGBoost, Random Forest, Prophet, or ARIMA training scripts exist.</td>
+        </tr>
+        <tr>
+          <td><strong>Evaluation Metrics (MAE, RMSE, WAPE)</strong></td>
+          <td><span class="badge badge-not-implemented">Not Implemented</span></td>
+          <td>Metrics are hardcoded strings in <code>data.js</code>; no actual out-of-sample error computation exists.</td>
+        </tr>
+        <tr>
+          <td><strong>Model Serving &amp; Inference</strong></td>
+          <td><span class="badge badge-not-implemented">Not Implemented</span></td>
+          <td>No backend inference API exists to feed real point forecasts to the frontend canvas.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ==================== SECTION 6 & 7: INVENTORY & TESTING ==================== -->
+  <div class="avoid-break page-break">
+    <h2 class="section-heading">
+      <span>6. Inventory Optimization &amp; Simulation</span>
+      <span class="sec-tag">Formulas Verified</span>
+    </h2>
+
+    <p>
+      The replenishment logic handles single-echelon, continuous-review inventory optimization. Supplier lead times, safety buffers, and minimum order quantities are fully incorporated:
+    </p>
+
+    <ul>
+      <li><strong>Supplier Lead Times &amp; MOQs</strong>: Supported in both <code>inventory_logic.py</code> and the frontend table. When an order is triggered, the suggested quantity is raised to satisfy supplier MOQ constraints.</li>
+      <li><strong>Basis of Recommendations</strong>: The <em>formulas are authentic and mathematically verified</em>, but all <em>inputs</em> (average daily demand, variance, lead times, stock levels) are sourced from <em>synthetic demo datasets</em>.</li>
+      <li><strong>Replenishment Backtesting</strong>: <span class="badge badge-not-implemented">Not Implemented</span>. There is no historical inventory simulation module to replay past demand against simulated purchase orders to measure stockout rates or holding cost efficiency.</li>
+    </ul>
+
+    <h2 class="section-heading" style="margin-top: 24px;">
+      <span>7. Testing &amp; Verification</span>
+      <span class="sec-tag">100% Tests Passing</span>
+    </h2>
+
+    <h3 class="sub-heading">Automated Python Test Suite Execution</h3>
+    <p>
+      The test suite was executed via the command line: <code>python -m unittest discover -s "..\tests" -t ".." -v</code>
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Test Identifier</th>
+          <th>Target Module / Function</th>
+          <th>Verification Outcome</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>test_lead_time_demand_standard</code></td>
+          <td><code>calculate_lead_time_demand</code></td>
+          <td><span class="badge badge-implemented">Passed</span> Expected LTD verified for standard parameters.</td>
+        </tr>
+        <tr>
+          <td><code>test_lead_time_demand_zero_or_negative</code></td>
+          <td><code>calculate_lead_time_demand</code></td>
+          <td><span class="badge badge-implemented">Passed</span> Zero and negative inputs gracefully clamped to 0.0.</td>
+        </tr>
+        <tr>
+          <td><code>test_safety_stock_standard</code></td>
+          <td><code>calculate_safety_stock</code></td>
+          <td><span class="badge badge-implemented">Passed</span> Verified SS = ceil(1.65 &times; 2.0 &times; 3) = 10 units.</td>
+        </tr>
+        <tr>
+          <td><code>test_safety_stock_edge_cases</code></td>
+          <td><code>calculate_safety_stock</code></td>
+          <td><span class="badge badge-implemented">Passed</span> Zero lead time and zero variance return 0 safety stock.</td>
+        </tr>
+        <tr>
+          <td><code>test_reorder_point</code></td>
+          <td><code>calculate_reorder_point</code></td>
+          <td><span class="badge badge-implemented">Passed</span> ROP correctly computes ceiling of d_L + SS.</td>
+        </tr>
+        <tr>
+          <td><code>test_reorder_quantity_when_reorder_needed</code></td>
+          <td><code>calculate_reorder_quantity</code></td>
+          <td><span class="badge badge-implemented">Passed</span> Reorder triggered when Net &le; ROP; calculates deficit.</td>
+        </tr>
+        <tr>
+          <td><code>test_reorder_quantity_moq_constraint</code></td>
+          <td><code>calculate_reorder_quantity</code></td>
+          <td><span class="badge badge-implemented">Passed</span> Order quantity adjusted upward to enforce supplier MOQ (50).</td>
+        </tr>
+        <tr>
+          <td><code>test_reorder_quantity_adequate_stock</code></td>
+          <td><code>calculate_reorder_quantity</code></td>
+          <td><span class="badge badge-implemented">Passed</span> Returns 0 when stock position is adequate (Net &gt; ROP).</td>
+        </tr>
+        <tr>
+          <td><code>test_reorder_quantity_backordered_stock</code></td>
+          <td><code>calculate_reorder_quantity</code></td>
+          <td><span class="badge badge-implemented">Passed</span> Negative on-hand inventory correctly handled as backlog.</td>
+        </tr>
+        <tr>
+          <td><code>test_determine_stock_status</code></td>
+          <td><code>determine_stock_status</code></td>
+          <td><span class="badge badge-implemented">Passed</span> All 5 operational tiers (Stockout, Critical, Low, Healthy, Overstocked) verified.</td>
+        </tr>
+        <tr>
+          <td><code>test_determine_reorder_priority</code></td>
+          <td><code>determine_reorder_priority</code></td>
+          <td><span class="badge badge-implemented">Passed</span> Priority classifications (High, Medium, Low, Adequate) verified.</td>
+        </tr>
+        <tr>
+          <td><code>test_enrich_dataframe_and_kpis</code></td>
+          <td><code>enrich_inventory_dataframe</code></td>
+          <td><span class="badge badge-implemented">Passed</span> DataFrame enrichment appends all 10 derived operational columns.</td>
+        </tr>
+        <tr>
+          <td><code>test_generate_recommendation_explanation</code></td>
+          <td><code>generate_recommendation_explanation</code></td>
+          <td><span class="badge badge-implemented">Passed</span> Natural language explanations verified for all stockout states.</td>
+        </tr>
+        <tr>
+          <td><code>test_empty_dataframe_kpis</code></td>
+          <td><code>calculate_inventory_kpis</code></td>
+          <td><span class="badge badge-implemented">Passed</span> Empty DataFrame handles edge case without crashing.</td>
+        </tr>
+        <tr style="background: #ecfdf5; font-weight: bold;">
+          <td>Total Test Suite Summary</td>
+          <td>14 Tests Executed in 0.032s</td>
+          <td><strong>14 Passed, 0 Failed, 0 Skipped (100% Pass Rate)</strong></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 class="sub-heading">Application Execution Checks</h3>
+    <ul>
+      <li><strong>Streamlit App Launch</strong>: <span class="badge badge-not-implemented">Failed</span>. Executed <code>python -m streamlit run "..\app.py"</code>. Result: <code>Error: Invalid value: File does not exist: ..\app.py</code>. The Streamlit prototype file is missing from the directory.</li>
+      <li><strong>Vite Frontend Build</strong>: <span class="badge badge-implemented">Passed</span>. Executed <code>cmd /c "npx vite build"</code>. Bundled in 196ms with zero errors. Production bundle: <code>dist/index.html</code> (179.58 kB), <code>dist/assets/index-*.js</code> (102.37 kB), <code>dist/assets/index-*.css</code> (107.15 kB).</li>
+    </ul>
+  </div>
+
+  <!-- ==================== SECTION 8 & 9: STRUCTURE & TEAM ==================== -->
+  <div class="avoid-break page-break">
+    <h2 class="section-heading">
+      <span>8. Project Structure &amp; File Audit</span>
+      <span class="sec-tag">Repository Inventory</span>
+    </h2>
+
+    <div class="code-tree">
+D:\Inventory Demand Forecasting project\
+├── .gitignore                          [306 B]   Git exclusion rules
+├── AGENTS.md                           [10.4 KB] Project instructions, rules, milestones (Streamlit roadmap)
+├── README.md                           [5.9 KB]  Milestone 1 documentation (Streamlit architecture)
+├── requirements.txt                    [175 B]   Python dependencies (streamlit, pandas, numpy, scikit-learn)
+├── src\
+│   ├── __init__.py                     [123 B]   Package marker
+│   ├── demo_data.py                    [19.9 KB] Deterministic synthetic catalog & daily sales generator
+│   └── inventory_logic.py              [12.8 KB] Pure continuous-review inventory math & enrichment
+├── tests\
+│   ├── __init__.py                     [43 B]    Package marker
+│   └── test_inventory_logic.py         [8.7 KB]  14 automated unit tests (100% passing)
+├── Frontend\
+│   ├── package.json                    [267 B]   Vite build scripts & devDependencies
+│   ├── package-lock.json               [25.4 KB] Dependency lockfile
+│   ├── index.html                      [179.5 KB] Single-page multi-view application shell (3,406 lines)
+│   ├── dist\                           [Bundle]  Vite production bundle
+│   ├── assets\                         [Images]  Local image assets (camera_360.jpg, user_avatar.jpg)
+│   ├── node_modules\                   [Deps]    Node modules
+│   └── src\
+│       ├── app.js                      [142.8 KB] Core frontend application controller (3,625 lines)
+│       ├── data.js                     [21.6 KB] Mock datasets & schema specifications (731 lines)
+│       └── style.css                   [144.4 KB] Glassmorphism design system & responsive layout (7,087 lines)
+└── __pycache__\                        [Bytecode] Python bytecode cache (contains app.cpython-314.pyc)
+    </div>
+
+    <h2 class="section-heading" style="margin-top: 20px;">
+      <span>9. Four-Person Team Progress Evaluation</span>
+      <span class="sec-tag">Workstream Status</span>
+    </h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Role / Workstream</th>
+          <th>Completed Work</th>
+          <th>Pending Work</th>
+          <th>Immediate Next Task</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Person 1: Frontend &amp; Dashboard</strong><br><span class="badge badge-implemented">~88% Complete</span></td>
+          <td>
+            • Complete 5-page dashboard (Overview, Inventory, Forecasting, Reorder, Data Management)<br>
+            • Responsive glassmorphic layout, modals, drawers, What-If simulator, and CSV export
+          </td>
+          <td>
+            • Connecting frontend to real backend API (replacing mock in-memory data with <code>fetch()</code> calls)
+          </td>
+          <td>
+            Build <code>Frontend/src/api.js</code> service module to query future backend endpoints.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Person 2: Data Collection &amp; Preprocessing</strong><br><span class="badge badge-not-implemented">~10% Complete</span></td>
+          <td>
+            • Synthetic catalog generator (<code>src/demo_data.py</code>)<br>
+            • Target schema and column mapping definitions
+          </td>
+          <td>
+            • Sourcing real retail dataset (H&amp;M or alternative)<br>
+            • Data cleaning, missing-value imputation, and transaction-to-daily-sales aggregation
+          </td>
+          <td>
+            Download and place target dataset into <code>data/raw/</code> and create <code>src/data_pipeline.py</code>.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Person 3: Machine Learning &amp; Forecasting</strong><br><span class="badge badge-not-implemented">~5% Complete</span></td>
+          <td>
+            • Heuristic baseline forecast in <code>src/demo_data.py</code><br>
+            • Frontend model comparative benchmark UI
+          </td>
+          <td>
+            • Time-series feature engineering (lags, rolling stats)<br>
+            • Chronological train/test split<br>
+            • Training LightGBM/XGBoost/Prophet models<br>
+            • Computing actual MAE, RMSE, WAPE
+          </td>
+          <td>
+            Implement <code>src/features.py</code> and train baseline &amp; LightGBM models in <code>src/forecasting.py</code>.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Person 4: Inventory Optimization &amp; Testing</strong><br><span class="badge badge-partial">~50% Complete</span></td>
+          <td>
+            • Pure inventory math (<code>src/inventory_logic.py</code>)<br>
+            • 14 automated unit tests (100% passing)<br>
+            • Lead-time demand, SS, ROP, MOQ calculations
+          </td>
+          <td>
+            • Building FastAPI backend server (<code>src/api.py</code>)<br>
+            • Historical inventory simulation &amp; backtesting<br>
+            • SQLite database persistence
+          </td>
+          <td>
+            Develop lightweight FastAPI service connecting Python logic with the Vite frontend.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ==================== SECTION 10 & 11: ROADMAP & ASSESSMENT ==================== -->
+  <div class="avoid-break page-break">
+    <h2 class="section-heading">
+      <span>10. Remaining Work &amp; Prioritized Roadmap</span>
+      <span class="sec-tag">Implementation Plan</span>
+    </h2>
+
+    <p>
+      To transition StockWise Intelligence from an interactive visual prototype into an end-to-end intelligent forecasting and replenishment system, tasks must be executed in strict dependency order:
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Priority Tier</th>
+          <th>Task Identifier &amp; Description</th>
+          <th>Dependencies</th>
+          <th>Estimated Effort</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="badge badge-not-implemented">Critical</span></td>
+          <td><strong>1. Real Dataset Acquisition &amp; Profiling</strong><br>Download retail dataset (e.g. H&amp;M transactions) to <code>data/raw/</code>; inspect SKU granularity.</td>
+          <td>None</td>
+          <td>1-2 Days</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-not-implemented">Critical</span></td>
+          <td><strong>2. Data Cleaning &amp; Time-Series Pipeline</strong><br>Build <code>src/data_pipeline.py</code> to clean orders and aggregate daily SKU sales.</td>
+          <td>Task 1</td>
+          <td>2-3 Days</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-not-implemented">Critical</span></td>
+          <td><strong>3. Feature Engineering &amp; Chronological Split</strong><br>Extract lag features ($t-1, t-7, t-14, t-28$) and rolling statistics without leakage.</td>
+          <td>Task 2</td>
+          <td>2-3 Days</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-not-implemented">Critical</span></td>
+          <td><strong>4. Model Training &amp; WAPE/MAE Evaluation</strong><br>Train Moving Average, LightGBM, and Random Forest; compute out-of-sample metrics.</td>
+          <td>Task 3</td>
+          <td>3-4 Days</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-not-implemented">Critical</span></td>
+          <td><strong>5. FastAPI Backend API Service</strong><br>Build <code>src/api.py</code> exposing <code>/api/catalog</code>, <code>/api/forecast</code>, <code>/api/reorder</code>.</td>
+          <td>Task 4, Inventory Logic</td>
+          <td>2-3 Days</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-partial">High</span></td>
+          <td><strong>6. Connect Vite Frontend to FastAPI</strong><br>Replace in-memory mock data in <code>Frontend/src/app.js</code> with live <code>fetch()</code> API calls.</td>
+          <td>Task 5</td>
+          <td>2 Days</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-partial">High</span></td>
+          <td><strong>7. SQLite Database Persistence</strong><br>Implement SQLite schema for SKU catalog, historical orders, and purchase orders.</td>
+          <td>Task 5</td>
+          <td>2 Days</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-partial">High</span></td>
+          <td><strong>8. Historical Replenishment Backtesting</strong><br>Build <code>src/simulation.py</code> to backtest replenishment rules against historical demand.</td>
+          <td>Task 4, Task 5</td>
+          <td>3 Days</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-planned">Medium</span></td>
+          <td><strong>9. Documentation Alignment</strong><br>Update <code>README.md</code> and <code>AGENTS.md</code> to document the active Vite/FastAPI stack.</td>
+          <td>Task 6</td>
+          <td>1 Day</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-planned">Medium</span></td>
+          <td><strong>10. Frontend Automated Vitest Suite</strong><br>Add automated testing for table filters, sorting, and modal triggers.</td>
+          <td>Task 6</td>
+          <td>2 Days</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 class="section-heading" style="margin-top: 22px;">
+      <span>11. Final Assessment &amp; Five Key Next Actions</span>
+      <span class="sec-tag">Executive Summary</span>
+    </h2>
+
+    <div class="report-meta-grid" style="background: #f4f1fa; border: 1px solid #ddd6fe; margin-bottom: 12px;">
+      <div class="meta-item">
+        <span class="meta-label" style="color: #6d28d9;">Project Completion</span>
+        <span class="meta-val" style="color: #1e1338; font-size: 11pt;">~35%</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label" style="color: #6d28d9;">Unit Tests</span>
+        <span class="meta-val" style="color: #065f46; font-size: 11pt;">14 / 14 Passing</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label" style="color: #6d28d9;">Frontend Status</span>
+        <span class="meta-val" style="color: #1e1338; font-size: 11pt;">5 Pages Operational</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label" style="color: #6d28d9;">ML Pipeline</span>
+        <span class="meta-val" style="color: #991b1b; font-size: 11pt;">Pending Real Data &amp; Models</span>
+      </div>
+    </div>
+
+    <h3 class="sub-heading">Top Technical Risks</h3>
+    <ol>
+      <li><strong>Demand Intermittency</strong>: SKU-level demand in retail is zero-inflated (many days with zero sales). Standard regression models will fail; specialized Tweedie/Poisson loss or Croston intermittent forecasting methods are necessary.</li>
+      <li><strong>Frontend-Backend Isolation</strong>: The frontend is currently a standalone visual client. Bridging it to Python via a REST API is essential to avoid building mock-only features.</li>
+      <li><strong>Stale Documentation</strong>: <code>README.md</code> and <code>AGENTS.md</code> describe a missing Streamlit application, creating confusion for new team members.</li>
+    </ol>
+
+    <h3 class="sub-heading">Five Most Important Immediate Actions</h3>
+    <ol>
+      <li><strong>Download Real Transactional Dataset</strong>: Place real retail data into <code>data/raw/</code> and verify SKU granularity.</li>
+      <li><strong>Build Data Preparation Module (<code>src/data_pipeline.py</code>)</strong>: Clean transactions and aggregate into a continuous daily sales matrix by SKU.</li>
+      <li><strong>Build Feature Engineering &amp; ML Training Pipeline (<code>src/forecasting.py</code>)</strong>: Implement chronological train/test splitting, extract lag/rolling features, train LightGBM models, and evaluate on out-of-sample WAPE/MAE.</li>
+      <li><strong>Create FastAPI Backend Service (<code>src/api.py</code>)</strong>: Expose inventory math and model predictions via REST endpoints (<code>/api/catalog</code>, <code>/api/forecast</code>, <code>/api/reorder</code>).</li>
+      <li><strong>Connect Frontend to FastAPI &amp; Update Documentation</strong>: Wire <code>Frontend/src/app.js</code> to live endpoints and update <code>README.md</code> to reflect the active Vite architecture.</li>
+    </ol>
+  </div>
+
+</body>
+</html>

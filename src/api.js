@@ -1,8 +1,13 @@
 // ===================================================================
-// StockWise Intelligence — Backend API Client & DTO Mappers
+// StockWise Intelligence — Deployed FastAPI Client & DTO Mappers
+// Connects strictly to existing backend endpoints:
+//   - GET /api/catalog
+//   - GET /api/forecast/{sku_id}?horizon_days=7
+//   - GET /api/benchmarks
+//   - GET /api/reorder
 // ===================================================================
 
-function resolveApiBase() {
+export function resolveApiBase() {
   const envUrl =
     typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_BASE_URL
       ? String(import.meta.env.VITE_API_BASE_URL).trim()
@@ -13,26 +18,23 @@ function resolveApiBase() {
     return clean.endsWith('/api') ? clean : `${clean}/api`;
   }
 
-  if (typeof window !== 'undefined' && window.__STOCKWISE_API_BASE__) {
-    const winClean = String(window.__STOCKWISE_API_BASE__).trim().replace(/\/+$/, '');
-    return winClean.endsWith('/api') ? winClean : `${winClean}/api`;
-  }
-
   return '/api';
 }
 
-const API_BASE = resolveApiBase();
+export const API_BASE = resolveApiBase();
 
 async function requestJson(path, options = {}) {
   const url = `${API_BASE}${path}`;
-  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
-  const headers = isFormData
-    ? { ...(options.headers || {}) }
-    : { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      Accept: 'application/json',
+      ...(options.headers || {}),
+    },
+  });
 
-  const response = await fetch(url, { ...options, headers });
   if (!response.ok) {
-    let detail = `${response.status} ${response.statusText}`;
+    let detail = `${response.status} ${response.statusText}`.trim();
     try {
       const payload = await response.json();
       if (payload?.detail) {
@@ -75,6 +77,20 @@ export function mapBackendPriorityToUi(reorderStatus, onHand, safetyStock, reord
   return { priority: 'Low', badgeClass: 'low' };
 }
 
+function getCategoryFallbackMeta(category) {
+  const key = String(category || '').toLowerCase();
+  if (key.includes('audio') || key.includes('wearable')) {
+    return { image: './assets/theta_camera.jpg', supplier: 'Theta', location: 'bayonne' };
+  }
+  if (key.includes('peripheral') || key.includes('accessor')) {
+    return { image: './assets/iot_sensor.jpg', supplier: 'SensTek', location: 'dallas' };
+  }
+  if (key.includes('display')) {
+    return { image: './assets/camera_360.jpg', supplier: 'Apex Dynamics', location: 'rotterdam' };
+  }
+  return { image: './assets/camera_360.jpg', supplier: 'Jaunt', location: 'bayonne' };
+}
+
 export function mapCatalogAndReorderToProduct(catalogItem, reorderItem = null, existingProduct = null) {
   const cost = Number(catalogItem.unit_price ?? existingProduct?.cost ?? 0);
   const onHand = Number(catalogItem.current_stock ?? existingProduct?.onHand ?? 0);
@@ -97,14 +113,16 @@ export function mapCatalogAndReorderToProduct(catalogItem, reorderItem = null, e
     reorderItem?.days_of_stock_remaining ??
     (dailyRunRate > 0 ? Number((onHand / dailyRunRate).toFixed(1)) : 99);
 
+  const fallbackMeta = getCategoryFallbackMeta(catalogItem.category);
+
   return {
     id: catalogItem.sku_id,
     sku: catalogItem.sku_id,
     name: catalogItem.name,
     category: catalogItem.category || 'General',
-    supplier: catalogItem.supplier || existingProduct?.supplier || 'StockWise Vendor',
-    location: (catalogItem.location || existingProduct?.location || 'bayonne').toLowerCase(),
-    image: catalogItem.image || existingProduct?.image || './assets/camera_360.jpg',
+    supplier: existingProduct?.supplier || fallbackMeta.supplier,
+    location: existingProduct?.location || fallbackMeta.location,
+    image: existingProduct?.image || fallbackMeta.image,
     cost,
     onHand,
     onHandValue: Number((onHand * cost).toFixed(2)),
@@ -113,6 +131,7 @@ export function mapCatalogAndReorderToProduct(catalogItem, reorderItem = null, e
     dailyRunRate: Number(dailyRunRate.toFixed(2)),
     safetyStock,
     reorderPoint,
+    expectedLeadTimeDemand: Number(reorderItem?.expected_lead_time_demand ?? dailyRunRate * Number(catalogItem.lead_time_days ?? 7)),
     targetStock: Math.round(reorderItem?.target_stock ?? reorderPoint + dailyRunRate * 30),
     eoq,
     minOrderQty,
@@ -121,16 +140,13 @@ export function mapCatalogAndReorderToProduct(catalogItem, reorderItem = null, e
     forecastWape: existingProduct?.forecastWape ?? 45.95,
     stockStatus,
     reorderStatus,
+    urgency: reorderItem?.urgency || null,
     daysOfStockRemaining: runway,
     actionRecommendation: reorderItem?.action_recommendation || '',
     estimatedOrderCost: Number(reorderItem?.estimated_order_cost ?? eoq * cost),
     history: existingProduct?.history || [],
-    forecast30: existingProduct?.forecast30 || []
+    forecast30: existingProduct?.forecast30 || [],
   };
-}
-
-export async function checkBackendHealth() {
-  return requestJson('/health');
 }
 
 export async function fetchCatalog({ category, search } = {}) {
@@ -141,30 +157,12 @@ export async function fetchCatalog({ category, search } = {}) {
   return requestJson(`/catalog${qs ? `?${qs}` : ''}`);
 }
 
-export async function createCatalogSku(payload) {
-  return requestJson('/catalog', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-}
-
-export async function patchCatalogSku(skuId, payload) {
-  return requestJson(`/catalog/${encodeURIComponent(skuId)}`, {
-    method: 'PATCH',
-    body: JSON.stringify(payload),
-  });
-}
-
-export async function fetchForecast(skuId, { horizonDays = 30, model = 'xgboost' } = {}) {
+export async function fetchForecast(skuId, { horizonDays = 7, model = 'xgboost' } = {}) {
   const params = new URLSearchParams({
     horizon_days: String(horizonDays),
     model: String(model),
   });
   return requestJson(`/forecast/${encodeURIComponent(skuId)}?${params.toString()}`);
-}
-
-export async function fetchSalesHistory(skuId, days = 90) {
-  return requestJson(`/sales-history/${encodeURIComponent(skuId)}?days=${encodeURIComponent(days)}`);
 }
 
 export async function fetchBenchmarks() {
@@ -175,59 +173,4 @@ export async function fetchReorders({ serviceLevel = 0.95, statusFilter } = {}) 
   const params = new URLSearchParams({ service_level: String(serviceLevel) });
   if (statusFilter) params.set('status_filter', statusFilter);
   return requestJson(`/reorder?${params.toString()}`);
-}
-
-export async function placePurchaseOrder({ skuId, orderQuantity, serviceLevel = 0.95, notes = '' }) {
-  return requestJson('/reorder', {
-    method: 'POST',
-    body: JSON.stringify({
-      sku_id: skuId,
-      order_quantity: orderQuantity,
-      service_level: serviceLevel,
-      notes,
-    }),
-  });
-}
-
-export async function fetchPurchaseOrders({ skuId, limit = 50 } = {}) {
-  const params = new URLSearchParams({ limit: String(limit) });
-  if (skuId) params.set('sku_id', skuId);
-  return requestJson(`/orders?${params.toString()}`);
-}
-
-export async function fetchBacktest(skuId, { serviceLevel = 0.95, leadTimeDays, moq, includeDailySeries = false } = {}) {
-  const params = new URLSearchParams({
-    sku_id: skuId,
-    service_level: String(serviceLevel),
-    include_daily_series: String(includeDailySeries),
-  });
-  if (leadTimeDays != null) params.set('lead_time_days', String(leadTimeDays));
-  if (moq != null) params.set('moq', String(moq));
-  return requestJson(`/backtest?${params.toString()}`);
-}
-
-export async function fetchOverview({ days = 30, location = 'all' } = {}) {
-  const params = new URLSearchParams({ days: String(days) });
-  if (location && location !== 'all') params.set('location', location);
-  return requestJson(`/overview?${params.toString()}`);
-}
-
-export async function fetchImports(limit = 50) {
-  return requestJson(`/imports?limit=${encodeURIComponent(limit)}`);
-}
-
-export async function uploadDataset(file, columnMapping = null) {
-  const formData = new FormData();
-  formData.append('file', file);
-  if (columnMapping) {
-    formData.append('column_mapping', JSON.stringify(columnMapping));
-  }
-  return requestJson('/upload', {
-    method: 'POST',
-    body: formData,
-  });
-}
-
-export async function retrainModels() {
-  return requestJson('/retrain', { method: 'POST' });
 }

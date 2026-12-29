@@ -17,33 +17,24 @@ import {
 } from './data.js';
 import {
   fetchCatalog,
-  createCatalogSku,
-  patchCatalogSku,
   fetchForecast,
-  fetchSalesHistory,
   fetchBenchmarks,
   fetchReorders,
-  placePurchaseOrder,
-  fetchPurchaseOrders,
-  fetchOverview,
-  fetchImports,
-  uploadDataset,
-  retrainModels,
   mapCatalogAndReorderToProduct,
   mapBackendPriorityToUi,
-  deriveStockStatus
 } from './api.js';
 
 // Application State
 const state = {
   backendConnected: false,
+  apiStatus: 'idle',
+  apiError: null,
+  forecastLoading: false,
+  forecastError: null,
+  reorderSummary: null,
   products: [...mockProducts],
   benchmarks: [...forecastingModelBenchmarks],
-  liveOverview: null,
-  liveOrders: [],
   forecastCache: {},
-  salesHistoryCache: {},
-  dbCounts: null,
   activePage: 'inventory',
   reorderIndex: 0,
   activeStorage: 'bayonne',
@@ -65,7 +56,7 @@ const state = {
   sortDirection: 'asc',
   selectedProductForPo: mockProducts[0],
   forecastActiveSkuId: mockProducts[0].id,
-  forecastPeriodDays: 30,
+  forecastPeriodDays: 7,
   forecastModel: 'xgboost',
   forecastGranularity: 'daily',
   showConfidenceBand: true,
@@ -93,6 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initSidebarToggle();
   initNavigation();
   initDropdowns();
+  initApiBannerControls();
   initInventoryTable();
   initReorderShowcase();
   initPurchaseOrderModal();
@@ -744,23 +736,103 @@ function syncDynamicMenusFromProducts() {
   }
 }
 
+function initApiBannerControls() {
+  const retryBtn = document.getElementById('apiRetryBtn');
+  if (retryBtn) {
+    retryBtn.addEventListener('click', () => {
+      hydrateFromBackend({ silent: false });
+    });
+  }
+  const fcRetryBtn = document.getElementById('forecastRetryBtn');
+  if (fcRetryBtn) {
+    fcRetryBtn.addEventListener('click', () => {
+      const product = state.products.find(p => p.id === state.forecastActiveSkuId) || state.products[0];
+      if (!product) return;
+      const horizon = state.forecastPeriodDays || 7;
+      const model = state.forecastModel || 'xgboost';
+      delete state.forecastCache[`${product.sku}:${horizon}:${model}`];
+      renderFullForecastingWorkspace();
+    });
+  }
+}
+
+function setApiBannerState(status, message = '') {
+  state.apiStatus = status;
+  state.apiError = status === 'error' ? message : null;
+
+  const banner = document.getElementById('apiStatusBanner');
+  const textEl = document.getElementById('apiStatusText');
+  const retryBtn = document.getElementById('apiRetryBtn');
+  if (!banner || !textEl) return;
+
+  if (status === 'ready' || status === 'idle') {
+    banner.hidden = true;
+    banner.classList.remove('is-loading', 'is-error');
+    if (retryBtn) retryBtn.hidden = true;
+    return;
+  }
+
+  banner.hidden = false;
+  banner.classList.toggle('is-loading', status === 'loading');
+  banner.classList.toggle('is-error', status === 'error');
+  textEl.textContent = message;
+  if (retryBtn) retryBtn.hidden = status !== 'error';
+}
+
+function setForecastStatusNotice(status, message = '') {
+  state.forecastLoading = status === 'loading';
+  state.forecastError = status === 'error' ? message : null;
+
+  const notice = document.getElementById('forecastStatusNotice');
+  const msgEl = document.getElementById('forecastStatusMsg');
+  const retryBtn = document.getElementById('forecastRetryBtn');
+  if (!notice || !msgEl) return;
+
+  if (status === 'ready' || status === 'idle') {
+    notice.hidden = true;
+    notice.classList.remove('is-error');
+    if (retryBtn) retryBtn.hidden = true;
+    return;
+  }
+
+  notice.hidden = false;
+  notice.classList.toggle('is-error', status === 'error');
+  msgEl.textContent = message;
+  if (retryBtn) retryBtn.hidden = status !== 'error';
+}
+
 async function hydrateFromBackend({ silent = false } = {}) {
+  setApiBannerState('loading', 'Connecting to StockWise backend (loading catalog, benchmarks, and reorder policy)...');
+
   try {
-    const overviewDays = getOverviewDaysFromRange(state.overviewRange);
-    const [catalogRes, reorderRes, benchmarkRes, overviewRes, ordersRes, importsRes] = await Promise.allSettled([
+    const [catalogRes, reorderRes, benchmarkRes] = await Promise.allSettled([
       fetchCatalog(),
       fetchReorders({ serviceLevel: 0.95 }),
       fetchBenchmarks(),
-      fetchOverview({ days: overviewDays, location: state.overviewStorage }),
-      fetchPurchaseOrders({ limit: 50 }),
-      fetchImports(50),
     ]);
 
+    const errors = [];
+    if (catalogRes.status !== 'fulfilled') {
+      errors.push(`Catalog (${catalogRes.reason?.message || 'request failed'})`);
+    }
+    if (reorderRes.status !== 'fulfilled') {
+      errors.push(`Reorder (${reorderRes.reason?.message || 'request failed'})`);
+    }
+    if (benchmarkRes.status !== 'fulfilled') {
+      errors.push(`Benchmarks (${benchmarkRes.reason?.message || 'request failed'})`);
+    }
+
     if (catalogRes.status !== 'fulfilled' || !Array.isArray(catalogRes.value)) {
+      state.backendConnected = false;
+      setApiBannerState(
+        'error',
+        `Unable to reach live backend (${errors.join('; ') || 'Catalog unavailable'}). Showing local demo dataset.`
+      );
       return false;
     }
 
     state.backendConnected = true;
+    state.reorderSummary = reorderRes.status === 'fulfilled' ? reorderRes.value : null;
     const reorderItems = reorderRes.status === 'fulfilled' && Array.isArray(reorderRes.value?.items)
       ? reorderRes.value.items
       : [];
@@ -784,15 +856,16 @@ async function hydrateFromBackend({ silent = false } = {}) {
       };
       state.benchmarks = benchmarkRes.value.models.map((m, idx) => {
         const id = modelIdMap[m.model] || m.model.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+        const wapeVal = Number(m.wape_percent ?? m.wape ?? 0);
         return {
           id,
           name: m.model,
           tag: tagMap[id] || (idx === 0 ? 'Best WAPE' : 'Evaluated'),
-          wape: `${Number(m.wape ?? 0).toFixed(2)}%`,
+          wape: `${wapeVal.toFixed(2)}%`,
           mae: `${Number(m.mae ?? 0).toFixed(2)} units`,
           rmse: `${Number(m.rmse ?? 0).toFixed(2)} units`,
-          latency: 'API Live',
-          status: idx === 0 ? 'Best validation WAPE' : (id === 'moving_average_7d' ? 'Benchmark only' : 'Available'),
+          latency: m.rank_by_wape ? `Rank #${m.rank_by_wape}` : 'API Live',
+          status: m.is_best ? 'Best validation WAPE' : (id === 'moving_average_7d' ? 'Benchmark only' : 'Available'),
           confidenceBand: id === 'moving_average_7d' ? '—' : '95% CI',
         };
       });
@@ -820,32 +893,6 @@ async function hydrateFromBackend({ silent = false } = {}) {
       }
     }
 
-    if (overviewRes.status === 'fulfilled' && overviewRes.value) {
-      state.liveOverview = overviewRes.value;
-    }
-    if (ordersRes.status === 'fulfilled' && Array.isArray(ordersRes.value)) {
-      state.liveOrders = ordersRes.value;
-    }
-    if (importsRes.status === 'fulfilled' && importsRes.value) {
-      state.dbCounts = importsRes.value.counts || null;
-      if (Array.isArray(importsRes.value.imports) && importsRes.value.imports.length > 0) {
-        const dbImports = importsRes.value.imports.map(rec => ({
-          id: rec.import_id,
-          fileName: rec.file_name,
-          type: rec.file_type,
-          importDate: rec.imported_at,
-          recordsProcessed: rec.records_processed,
-          successfulRecords: rec.successful_records,
-          failedRecords: rec.failed_records,
-          status: rec.status,
-          statusClass: rec.failed_records > 0 ? 'status-warning' : 'status-completed',
-          user: rec.user_name,
-          size: rec.file_size_label || '—',
-        }));
-        state.importHistory = dbImports;
-      }
-    }
-
     syncDynamicMenusFromProducts();
 
     const activeForecastProd = state.products.find(p => p.id === state.forecastActiveSkuId) || state.products[0];
@@ -854,20 +901,27 @@ async function hydrateFromBackend({ silent = false } = {}) {
       skuTextEl.textContent = `${activeForecastProd.name} (${activeForecastProd.sku})`;
     }
 
+    if (errors.length > 0) {
+      setApiBannerState('error', `Partial API connection: ${errors.join('; ')}.`);
+    } else {
+      setApiBannerState('ready');
+    }
+
     updateInventoryAnalytics();
     renderInventoryTable();
     updateReorderShowcase();
     renderReordersTable();
     renderOverviewFromState();
     renderFullForecastingWorkspace();
-    renderDataManagementLiveStats();
 
     if (!silent) {
-      console.info(`[StockWise] Synced ${state.products.length} SKUs from SQLite/FastAPI backend.`);
+      console.info(`[StockWise] Synced ${state.products.length} SKUs from FastAPI backend.`);
     }
     return true;
   } catch (err) {
     console.warn('[StockWise] Backend offline, keeping local dataset:', err);
+    state.backendConnected = false;
+    setApiBannerState('error', `Backend request failed: ${err.message}. Showing local demo dataset.`);
     return false;
   }
 }
@@ -1606,7 +1660,7 @@ function closeProductDrawer() {
   }
 }
 
-async function promptStockAdjustment(product) {
+function promptStockAdjustment(product) {
   const adjustment = prompt(`Adjust Stock for ${product.name} (Current: ${product.onHand} units):\nEnter +/- amount to adjust (e.g. +25 or -10):`, "+10");
   if (adjustment === null) return;
   const num = parseInt(adjustment, 10);
@@ -1615,29 +1669,10 @@ async function promptStockAdjustment(product) {
     return;
   }
 
-  if (state.backendConnected) {
-    try {
-      const updated = await patchCatalogSku(product.sku, { stock_delta: num });
-      product.onHand = Number(updated.current_stock);
-      product.onHandValue = Number((product.onHand * product.cost).toFixed(2));
-      product.stockStatus = deriveStockStatus(product.onHand, product.safetyStock, product.reorderPoint, product.reorderStatus);
-      await hydrateFromBackend({ silent: true });
-      if (state.selectedProductForDrawer && state.selectedProductForDrawer.id === product.id) {
-        const refreshed = state.products.find(p => p.id === product.id) || product;
-        openProductDrawer(refreshed);
-      }
-      showToast(`Stock persisted to SQLite for ${product.name}: now ${product.onHand} units.`);
-      return;
-    } catch (err) {
-      showToast(`Failed to persist stock update: ${err.message}`);
-      return;
-    }
-  }
-
   product.onHand = Math.max(0, product.onHand + num);
   product.onHandValue = product.onHand * product.cost;
 
-  // Recompute stock status
+  // Recompute stock status locally (session preview only; backend is read-only)
   if (product.onHand === 0) product.stockStatus = "Out of Stock";
   else if (product.onHand < product.safetyStock) product.stockStatus = "Critical";
   else if (product.onHand < product.reorderPoint) product.stockStatus = "Low Stock";
@@ -1646,10 +1681,11 @@ async function promptStockAdjustment(product) {
 
   updateInventoryAnalytics();
   renderInventoryTable();
+  renderReordersTable();
   if (state.selectedProductForDrawer && state.selectedProductForDrawer.id === product.id) {
     openProductDrawer(product);
   }
-  showToast(`Stock updated for ${product.name}: now ${product.onHand} units.`);
+  showToast(`Local preview stock updated for ${product.name}: now ${product.onHand} units.`);
 }
 
 function exportInventoryCsv() {
@@ -1831,43 +1867,18 @@ function initPurchaseOrderModal() {
   }
 
   if (confirmBtn) {
-    confirmBtn.addEventListener('click', async () => {
+    confirmBtn.addEventListener('click', () => {
       const prod = state.selectedProductForPo;
       if (!prod) return;
       const qty = parseInt(qtyInput.value, 10) || 1;
-
-      if (state.backendConnected) {
-        const minQty = prod.minOrderQty || 1;
-        if (qty < minQty) {
-          showToast(`Minimum order quantity for ${prod.sku} is ${minQty} units.`);
-          return;
-        }
-        confirmBtn.disabled = true;
-        try {
-          const res = await placePurchaseOrder({
-            skuId: prod.sku,
-            orderQuantity: qty,
-            serviceLevel: 0.95,
-            notes: `Created from StockWise UI`,
-          });
-          closePurchaseOrderModal();
-          await hydrateFromBackend({ silent: true });
-          showToast(`PO ${res.order_id} confirmed in SQLite! +${res.order_quantity} units for ${prod.name}.`);
-        } catch (err) {
-          showToast(`Order failed: ${err.message}`);
-        } finally {
-          confirmBtn.disabled = false;
-        }
-        return;
-      }
-
       prod.onHand += qty;
       prod.onHandValue = prod.onHand * prod.cost;
 
       closePurchaseOrderModal();
+      updateInventoryAnalytics();
       renderInventoryTable();
       renderReordersTable();
-      showToast(`Purchase Order dispatched! +${qty} units ordered for ${prod.name}`);
+      showToast(`Purchase Order drafted in UI! +${qty} units added for ${prod.name}`);
     });
   }
 }
@@ -1942,7 +1953,7 @@ function initNewSkuModal() {
   }
 
   if (form) {
-    form.addEventListener('submit', async (e) => {
+    form.addEventListener('submit', (e) => {
       e.preventDefault();
       const name = document.getElementById('newSkuName').value.trim();
       const sku = document.getElementById('newSkuCode').value.trim().toUpperCase();
@@ -1952,33 +1963,6 @@ function initNewSkuModal() {
       const onHand = parseInt(document.getElementById('newSkuOnHand').value, 10) || 0;
       const demand = document.getElementById('newSkuDemand').value;
       const leadTimeDays = parseInt(document.getElementById('newSkuLead').value, 10) || 10;
-
-      const baseDailyMap = { High: 12.0, Medium: 6.0, Low: 2.5 };
-
-      if (state.backendConnected) {
-        try {
-          await createCatalogSku({
-            sku_id: sku,
-            name,
-            category,
-            unit_price: cost,
-            current_stock: onHand,
-            lead_time_days: leadTimeDays,
-            min_order_qty: 10,
-            base_daily_demand: baseDailyMap[demand] || 5.0,
-            supplier: supplier || 'StockWise Vendor',
-            location: 'bayonne',
-            image: './assets/iot_sensor.jpg',
-          });
-          closeModal();
-          form.reset();
-          await hydrateFromBackend({ silent: true });
-          showToast(`SKU ${sku} (${name}) saved to SQLite catalog!`);
-        } catch (err) {
-          showToast(`Could not create SKU: ${err.message}`);
-        }
-        return;
-      }
 
       let stockStatus = 'In Stock';
       if (onHand === 0) stockStatus = 'Out of Stock';
@@ -1991,7 +1975,7 @@ function initNewSkuModal() {
         name,
         sku,
         category,
-        supplier,
+        supplier: supplier || 'Local Catalog Entry',
         cost,
         onHand,
         onHandValue: cost * onHand,
@@ -2004,18 +1988,19 @@ function initNewSkuModal() {
         eoq: Math.round(onHand * 0.8) || 30,
         image: './assets/iot_sensor.jpg',
         location: 'bayonne',
-        forecastWape: 3.5,
+        forecastWape: 45.95,
         history: [5, 6, 5, 7, 8, 6, 7, 8, 9, 7, 8, 9, 8, 7, 9, 10, 8, 9, 10, 9, 8, 10, 11, 9, 10, 11, 10, 9, 11, 12],
         forecast30: [8, 9, 8, 10, 11, 9, 10, 11, 12, 10, 11, 12, 13, 11, 12, 13, 14, 12, 13, 14, 13, 12, 14, 15, 13, 14, 15, 14, 13, 15]
       };
 
       state.products.unshift(newProduct);
+      syncDynamicMenusFromProducts();
       closeModal();
       form.reset();
       updateInventoryAnalytics();
       renderInventoryTable();
       renderReordersTable();
-      showToast(`SKU ${sku} (${name}) created and cataloged successfully!`);
+      showToast(`SKU ${sku} (${name}) added locally in UI preview.`);
     });
   }
 }
@@ -2194,29 +2179,30 @@ function updateScenarioOutput() {
 let activeForecastFetchSeq = 0;
 
 async function loadLiveForecastForActiveSku(product, horizon, model) {
-  if (!state.backendConnected || !product) return;
+  if (!state.backendConnected || !product) {
+    setForecastStatusNotice('idle');
+    return;
+  }
   const fcKey = `${product.sku}:${horizon}:${model}`;
-  const histKey = `${product.sku}:${state.forecastHistoricalDays || 90}`;
-  const needForecast = !state.forecastCache[fcKey];
-  const needHistory = !state.salesHistoryCache[histKey];
-  if (!needForecast && !needHistory) return;
+  if (state.forecastCache[fcKey]) {
+    setForecastStatusNotice('ready');
+    return;
+  }
 
   const seq = ++activeForecastFetchSeq;
+  setForecastStatusNotice('loading', `Fetching ${horizon}-day ${model} forecast for ${product.sku}...`);
   try {
-    const [fcRes, histRes] = await Promise.all([
-      needForecast ? fetchForecast(product.sku, { horizonDays: horizon, model }) : Promise.resolve(state.forecastCache[fcKey]),
-      needHistory ? fetchSalesHistory(product.sku, state.forecastHistoricalDays || 90) : Promise.resolve(state.salesHistoryCache[histKey]),
-    ]);
+    const fcRes = await fetchForecast(product.sku, { horizonDays: horizon, model });
     state.forecastCache[fcKey] = fcRes;
-    if (histRes?.history) {
-      state.salesHistoryCache[histKey] = histRes;
-      product.history = histRes.history.map(h => h.demand);
-    }
     if (seq === activeForecastFetchSeq && state.forecastActiveSkuId === product.id) {
+      setForecastStatusNotice('ready');
       renderFullForecastingWorkspace({ skipFetch: true });
     }
   } catch (err) {
     console.warn(`[StockWise] Live forecast fetch failed for ${product.sku}:`, err);
+    if (seq === activeForecastFetchSeq) {
+      setForecastStatusNotice('error', `Failed to load forecast for ${product.sku} (${err.message}). Showing fallback estimate.`);
+    }
   }
 }
 
@@ -2224,7 +2210,7 @@ function renderFullForecastingWorkspace({ skipFetch = false } = {}) {
   const product = state.products.find(p => p.id === state.forecastActiveSkuId) || state.products[0];
   if (!product) return;
 
-  const horizon = state.forecastPeriodDays || 30;
+  const horizon = state.forecastPeriodDays || 7;
   const model = state.forecastModel || 'xgboost';
   const { priceDelta, promoLift } = state.whatIfScenario;
   const promoMult = Math.max(0.25, 1 + (promoLift / 100) - (priceDelta * 1.35 / 100));
@@ -2235,8 +2221,6 @@ function renderFullForecastingWorkspace({ skipFetch = false } = {}) {
 
   const fcKey = `${product.sku}:${horizon}:${model}`;
   const liveForecast = state.forecastCache[fcKey];
-  const histKey = `${product.sku}:${state.forecastHistoricalDays || 90}`;
-  const liveHistory = state.salesHistoryCache[histKey]?.history || null;
 
   // Update Active SKU Header Chips & Badges
   const thumbEl = document.getElementById('activeSkuMiniThumb');
@@ -2339,12 +2323,12 @@ function renderFullForecastingWorkspace({ skipFetch = false } = {}) {
   if (projectedTotalBadge) projectedTotalBadge.textContent = `${totalForecastDemand.toLocaleString()} units`;
 
   // Render Subsections
-  renderMainForecastingChart(product, effectiveDailyRate, horizon, promoMult, liveForecast, liveHistory);
+  renderMainForecastingChart(product, effectiveDailyRate, horizon, promoMult, liveForecast);
   renderForecastSecondaryAnalytics(product, totalForecastDemand, activeBenchmark, liveForecast, promoMult);
   renderForecastPortfolioTable();
 }
 
-function renderMainForecastingChart(product, effectiveDailyRate, horizon, promoMult = 1, liveForecast = null, liveHistory = null) {
+function renderMainForecastingChart(product, effectiveDailyRate, horizon, promoMult = 1, liveForecast = null) {
   const svg = document.getElementById('forecastSvgChart');
   const wrap = document.getElementById('forecastChartWrap');
   if (!svg || !wrap) return;
@@ -2353,7 +2337,7 @@ function renderMainForecastingChart(product, effectiveDailyRate, horizon, promoM
     product = state.products.find(p => p.id === state.forecastActiveSkuId) || state.products[0];
   }
   if (!product) return;
-  if (!horizon) horizon = state.forecastPeriodDays || 30;
+  if (!horizon) horizon = state.forecastPeriodDays || 7;
   if (!effectiveDailyRate) effectiveDailyRate = product.dailyRunRate * 1.18;
 
   // Chart dimensions
@@ -2366,30 +2350,40 @@ function renderMainForecastingChart(product, effectiveDailyRate, horizon, promoM
 
   // Granularity adjustment
   const isWeekly = state.forecastGranularity === 'weekly';
-  const histBase = product.history?.length ? product.history : [8, 9, 10, 8, 7, 9, 10, 11, 9, 10, 8, 9, 11, 10, 12, 10, 9, 11, 8, 9, 10, 12, 9, 8];
+  const fallbackRate = Math.max(1, Number(product.dailyRunRate || 5));
+  const histBase = product.history?.length
+    ? product.history
+    : Array.from({ length: 16 }, (_, idx) => Number((fallbackRate * (0.9 + ((idx % 5) * 0.05))).toFixed(1)));
 
   let histPoints = [];
   let forecastPoints = [];
 
-  if (liveHistory && liveHistory.length > 0 && liveForecast && Array.isArray(liveForecast.daily_forecast)) {
+  if (liveForecast && Array.isArray(liveForecast.daily_forecast) && liveForecast.daily_forecast.length > 0) {
     const parseIso = (isoStr) => {
       const [y, m, d] = isoStr.split('-').map(Number);
       return new Date(y, m - 1, d);
     };
+    const cutoffAnchor = liveForecast.forecast_start_date
+      ? new Date(parseIso(liveForecast.forecast_start_date).getTime() - 86400000)
+      : new Date(2026, 10, 15);
+    const histLength = isWeekly ? 8 : 16;
+
+    // Historical segment remains a baseline demo curve (no backend history endpoint)
+    for (let i = histLength - 1; i >= 0; i--) {
+      const d = new Date(cutoffAnchor);
+      if (isWeekly) d.setDate(cutoffAnchor.getDate() - i * 7);
+      else d.setDate(cutoffAnchor.getDate() - i);
+      const rawVal = histBase[i % histBase.length] || fallbackRate;
+      const val = Math.round((isWeekly ? rawVal * 7 : rawVal) * 10) / 10;
+      histPoints.push({
+        date: d,
+        dateLabel: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        value: val,
+        isForecast: false,
+      });
+    }
 
     if (isWeekly) {
-      const recentHist = liveHistory.slice(-56);
-      for (let idx = 0; idx < recentHist.length; idx += 7) {
-        const chunk = recentHist.slice(idx, idx + 7);
-        const dt = parseIso(chunk[chunk.length - 1].date);
-        const sumVal = Math.round(chunk.reduce((a, r) => a + r.demand, 0));
-        histPoints.push({
-          date: dt,
-          dateLabel: dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-          value: sumVal,
-          isForecast: false,
-        });
-      }
       const fcDays = liveForecast.daily_forecast;
       for (let idx = 0; idx < fcDays.length; idx += 7) {
         const chunk = fcDays.slice(idx, idx + 7);
@@ -2407,16 +2401,6 @@ function renderMainForecastingChart(product, effectiveDailyRate, horizon, promoM
         });
       }
     } else {
-      const recentHist = liveHistory.slice(-16);
-      histPoints = recentHist.map(r => {
-        const dt = parseIso(r.date);
-        return {
-          date: dt,
-          dateLabel: dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-          value: Math.round(r.demand * 10) / 10,
-          isForecast: false,
-        };
-      });
       const step = liveForecast.daily_forecast.length > 30 ? Math.ceil(liveForecast.daily_forecast.length / 24) : 1;
       const slicedFc = liveForecast.daily_forecast.filter((_, idx) => idx % step === 0 || idx === liveForecast.daily_forecast.length - 1);
       forecastPoints = slicedFc.map(r => {
@@ -2822,33 +2806,32 @@ function renderForecastPortfolioTable() {
 // ===================================================================
 // 9. Executive Overview Dashboard Controller & Visualizers
 // ===================================================================
-async function refreshOverviewFromBackend() {
-  if (!state.backendConnected) {
-    renderOverviewFromState();
-    return;
-  }
-  try {
-    const days = getOverviewDaysFromRange(state.overviewRange);
-    state.liveOverview = await fetchOverview({ days, location: state.overviewStorage });
-    renderOverviewFromState();
-  } catch (err) {
-    console.warn('[StockWise] Failed to refresh overview:', err);
-    renderOverviewFromState();
-  }
+function refreshOverviewFromBackend() {
+  renderOverviewFromState();
 }
 
 function renderOverviewFromState() {
-  if (state.backendConnected && state.liveOverview) {
-    const ov = state.liveOverview;
+  if (state.backendConnected && state.products.length > 0) {
+    const totalSkus = state.products.length;
+    const totalValue = state.products.reduce((sum, p) => sum + Number(p.onHandValue || 0), 0);
+    const atRiskSkus = state.products.filter(p =>
+      ['CRITICAL', 'REORDER_NOW', 'LOW_STOCK'].includes(p.reorderStatus) ||
+      p.stockStatus === 'Critical' ||
+      p.stockStatus === 'Low Stock' ||
+      p.stockStatus === 'Out of Stock'
+    ).length;
+    const needReorder = state.reorderSummary
+      ? Number(state.reorderSummary.critical_count || 0) + Number(state.reorderSummary.reorder_now_count || 0)
+      : state.products.filter(p => p.eoq > 0 && ['CRITICAL', 'REORDER_NOW'].includes(p.reorderStatus)).length;
+
     const totalEl = document.getElementById('kpiTotalSkus');
     const lowEl = document.getElementById('kpiLowStockCount');
     const valEl = document.getElementById('kpiTotalValue');
     const reorderEl = document.getElementById('kpiReorderCount');
 
-    if (totalEl) totalEl.textContent = Number(ov.total_skus || 0).toLocaleString();
-    if (lowEl) lowEl.textContent = Number(ov.at_risk_skus || 0).toLocaleString();
-    if (valEl) valEl.textContent = `$${Math.round(Number(ov.inventory_value || 0)).toLocaleString('en-US')}`;
-    const needReorder = (ov.reorder_items || []).filter(r => r.suggested_order_qty > 0).length;
+    if (totalEl) totalEl.textContent = totalSkus.toLocaleString();
+    if (lowEl) lowEl.textContent = atRiskSkus.toLocaleString();
+    if (valEl) valEl.textContent = `$${Math.round(totalValue).toLocaleString('en-US')}`;
     if (reorderEl) reorderEl.textContent = String(needReorder);
   }
   renderOverviewDemandTrend();
@@ -2921,12 +2904,12 @@ function initOverviewDashboard() {
     });
   }
 
-  // Activity Refresh Button
+  // Activity Refresh Button (recent activity remains demo data; re-syncs supported endpoints)
   const refreshActBtn = document.getElementById('refreshActivityBtn');
   if (refreshActBtn) {
-    refreshActBtn.addEventListener('click', async () => {
-      await hydrateFromBackend({ silent: true });
-      showToast('Inventory movements stream synced with SQLite fulfillment records');
+    refreshActBtn.addEventListener('click', () => {
+      hydrateFromBackend({ silent: true });
+      showToast('Refreshing live catalog and reorder alerts (activity stream uses demo log)');
     });
   }
 
@@ -2945,29 +2928,13 @@ function initOverviewDashboard() {
   renderOverviewFromState();
 }
 
-// Render Left Analytics Panel: Demand Velocity & Sales Trend Line/Area Chart
+// Render Left Analytics Panel: Demand Velocity & Sales Trend Line/Area Chart (demo time-series)
 function renderOverviewDemandTrend() {
   const svg = document.getElementById('salesTrendSvg');
   if (!svg) return;
 
   const range = state.overviewRange || '30d';
-  let data = overviewSalesTrends[range] || overviewSalesTrends['30d'];
-
-  if (state.backendConnected && state.liveOverview && Array.isArray(state.liveOverview.sales_trend) && state.liveOverview.sales_trend.length > 1) {
-    const trendRows = state.liveOverview.sales_trend;
-    const total = Math.round(trendRows.reduce((acc, r) => acc + r.units_sold, 0));
-    const half = Math.max(1, Math.floor(trendRows.length / 2));
-    const firstAvg = trendRows.slice(0, half).reduce((a, r) => a + r.units_sold, 0) / half;
-    const secondAvg = trendRows.slice(half).reduce((a, r) => a + r.units_sold, 0) / Math.max(1, trendRows.length - half);
-    const lift = firstAvg > 0 ? (((secondAvg - firstAvg) / firstAvg) * 100).toFixed(1) : '0.0';
-    data = {
-      totalUnits: `${total.toLocaleString()} units`,
-      growth: `${Number(lift) >= 0 ? '+' : ''}${lift}%`,
-      unitsSold: trendRows.map(r => r.units_sold),
-      movingAvg: trendRows.map(r => r.moving_avg),
-      labels: trendRows.map(r => r.label),
-    };
-  }
+  const data = overviewSalesTrends[range] || overviewSalesTrends['30d'];
 
   // Update Period Meta
   const periodTotalEl = document.getElementById('trendPeriodTotal');
@@ -3208,22 +3175,12 @@ function renderCatalogBreakdown() {
   }
 }
 
-// Render Operational Insights Left Card: Recent Inventory Activity
+// Render Operational Insights Left Card: Recent Inventory Activity (demo data; no backend endpoint)
 function renderInventoryActivity() {
   const tbody = document.getElementById('inventoryActivityTableBody');
   if (!tbody) return;
 
-  let activityRows = recentInventoryActivity;
-  if (state.backendConnected && Array.isArray(state.liveOrders) && state.liveOrders.length > 0) {
-    activityRows = state.liveOrders.slice(0, 6).map(po => ({
-      product: po.product_name,
-      sku: `${po.sku_id} • ${po.order_id}`,
-      type: po.status || 'PO CONFIRMED',
-      badgeType: 'in',
-      qty: Number(po.order_quantity || 0),
-      date: (po.placed_at || '').slice(0, 10),
-    }));
-  }
+  const activityRows = recentInventoryActivity;
 
   tbody.innerHTML = activityRows.map(act => {
     const isPositive = act.qty > 0;
@@ -3557,17 +3514,21 @@ function openReorderDetailDrawer(product) {
     rdSupplierChip.textContent = `Supplier: ${product.supplier} Optics / Fleet`;
   }
 
-  // Dynamic Rationale Explanation
+  // Dynamic Rationale Explanation (uses backend action_recommendation when present)
   if (rdExplanationText) {
-    const ropDiff = Math.round(Math.abs(1 - product.onHand / Math.max(1, product.reorderPoint)) * 100);
-    if (pInfo.priority === 'Critical') {
-      rdExplanationText.textContent = `Current inventory of ${product.onHand} units has breached safety threshold (${product.safetyStock} units) and is ${ropDiff}% below the ${product.reorderPoint}-unit Reorder Point (ROP). With average daily consumption of ${product.dailyRunRate} u/d and a ${product.leadTimeDays}-day supplier lead time, current inventory will deplete in ${pInfo.runway} days, creating an immediate stockout risk before shipment arrives.`;
-    } else if (pInfo.priority === 'High') {
-      rdExplanationText.textContent = `On-hand stock (${product.onHand} units) has entered within the ${product.leadTimeDays}-day supplier lead time transit window. At current consumption of ${product.dailyRunRate} units/day, safety stock buffer will be breached within ${pInfo.runway} days unless a draft purchase order is dispatched within 48 hours.`;
-    } else if (pInfo.priority === 'Medium') {
-      rdExplanationText.textContent = `Inventory balance (${product.onHand} units) currently supports ${pInfo.runway} days of operational demand. Reorder threshold is set at ${product.reorderPoint} units. Demand velocity is stable; monitor supplier transit lead-time variability and include in end-of-month batch consolidation.`;
+    if (product.actionRecommendation) {
+      rdExplanationText.textContent = `${product.actionRecommendation} Expected lead-time demand: ${Number(product.expectedLeadTimeDemand || product.dailyRunRate * product.leadTimeDays).toFixed(1)} units across a ${product.leadTimeDays}-day transit window (estimated stock runway: ${pInfo.runway} days).`;
     } else {
-      rdExplanationText.textContent = `Inventory position is fully secure with ${pInfo.runway} days of runway. Current stock of ${product.onHand} units provides substantial protection above the ${product.reorderPoint}-unit reorder threshold. No immediate replenishment action required.`;
+      const ropDiff = Math.round(Math.abs(1 - product.onHand / Math.max(1, product.reorderPoint)) * 100);
+      if (pInfo.priority === 'Critical') {
+        rdExplanationText.textContent = `Current inventory of ${product.onHand} units has breached safety threshold (${product.safetyStock} units) and is ${ropDiff}% below the ${product.reorderPoint}-unit Reorder Point (ROP). With average daily consumption of ${product.dailyRunRate} u/d and a ${product.leadTimeDays}-day supplier lead time, current inventory will deplete in ${pInfo.runway} days, creating an immediate stockout risk before shipment arrives.`;
+      } else if (pInfo.priority === 'High') {
+        rdExplanationText.textContent = `On-hand stock (${product.onHand} units) has entered within the ${product.leadTimeDays}-day supplier lead time transit window. At current consumption of ${product.dailyRunRate} units/day, safety stock buffer will be breached within ${pInfo.runway} days unless a draft purchase order is dispatched within 48 hours.`;
+      } else if (pInfo.priority === 'Medium') {
+        rdExplanationText.textContent = `Inventory balance (${product.onHand} units) currently supports ${pInfo.runway} days of operational demand. Reorder threshold is set at ${product.reorderPoint} units. Demand velocity is stable; monitor supplier transit lead-time variability and include in end-of-month batch consolidation.`;
+      } else {
+        rdExplanationText.textContent = `Inventory position is fully secure with ${pInfo.runway} days of runway. Current stock of ${product.onHand} units provides substantial protection above the ${product.reorderPoint}-unit reorder threshold. No immediate replenishment action required.`;
+      }
     }
   }
 
@@ -3603,7 +3564,7 @@ function openReorderDetailDrawer(product) {
   const ropCalcVal = document.getElementById('rdRopCalcVal');
   const eoqCalcVal = document.getElementById('rdEoqCalcVal');
 
-  if (ddltVal) ddltVal.textContent = `${(product.dailyRunRate * product.leadTimeDays).toFixed(1)} units`;
+  if (ddltVal) ddltVal.textContent = `${Number(product.expectedLeadTimeDemand ?? (product.dailyRunRate * product.leadTimeDays)).toFixed(1)} units`;
   if (safetyVal) safetyVal.textContent = `${product.safetyStock} units`;
   if (ropCalcVal) ropCalcVal.textContent = `${product.reorderPoint} units`;
   if (eoqCalcVal) eoqCalcVal.textContent = `${product.eoq} units`;
@@ -4012,7 +3973,7 @@ function initFileUploadWorkflow() {
   }
 }
 
-async function handleFileUpload(file) {
+function handleFileUpload(file) {
   const validExtensions = ['.csv', '.xlsx', '.xls'];
   const hasValidExt = validExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
 
@@ -4026,7 +3987,7 @@ async function handleFileUpload(file) {
     return;
   }
 
-  showToast(`Uploading and retraining ML models on ${file.name} (${(file.size / 1024).toFixed(1)} KB)...`);
+  showToast(`Validating ${file.name} locally (${(file.size / 1024).toFixed(1)} KB)...`);
 
   // Progress workflow step track
   const steps = document.querySelectorAll('.workflow-steps-track .wf-step');
@@ -4037,43 +3998,6 @@ async function handleFileUpload(file) {
     if (numEl) numEl.textContent = '✓';
     steps[1].classList.add('active');
     if (dividers[0]) dividers[0].classList.add('active');
-  }
-
-  if (state.backendConnected) {
-    const columnMapping = {};
-    document.querySelectorAll('.mapping-select[data-field]').forEach(sel => {
-      const fieldKey = sel.getAttribute('data-field');
-      if (fieldKey && sel.value) {
-        columnMapping[fieldKey] = sel.value;
-      }
-    });
-    const missingRequired = [
-      ['date', 'Date'],
-      ['sku', 'SKU ID'],
-      ['units_sold', 'Units Sold'],
-    ]
-      .filter(([key]) => !columnMapping[key] || columnMapping[key] === 'none')
-      .map(([, label]) => label);
-
-    if (missingRequired.length > 0) {
-      showToast(`Upload blocked: map required field(s) ${missingRequired.join(', ')} first.`);
-      return;
-    }
-
-    try {
-      const res = await uploadDataset(file, Object.keys(columnMapping).length ? columnMapping : null);
-      if (steps.length >= 3) {
-        steps[1].classList.add('completed');
-        steps[2].classList.add('active');
-      }
-      state.forecastCache = {};
-      state.salesHistoryCache = {};
-      await hydrateFromBackend({ silent: true });
-      showToast(`Uploaded ${file.name}: ${Number(res.rows_processed || 0).toLocaleString()} rows synced to SQLite & 4 ML models retrained!`);
-    } catch (err) {
-      showToast(`Upload failed: ${err.message}`);
-    }
-    return;
   }
 
   setTimeout(() => {
@@ -4089,9 +4013,9 @@ async function handleFileUpload(file) {
       recordsProcessed: recordsParsed,
       successfulRecords: recordsParsed,
       failedRecords: 0,
-      status: 'Completed',
+      status: 'Completed (Demo)',
       statusClass: 'status-completed',
-      user: 'Sarah Jenkins (Active)',
+      user: 'Sarah Jenkins (Local Preview)',
       size: `${(file.size / (1024 * 1024)).toFixed(2)} MB`
     };
 
@@ -4110,21 +4034,8 @@ async function handleFileUpload(file) {
       kpiUpdate.innerHTML = `Today, ${nowTime} <span class="metric-unit">UTC</span>`;
     }
 
-    showToast(`Parsed ${recordsParsed.toLocaleString()} records from ${file.name}. Schema validation verified!`);
-  }, 1100);
-}
-
-function renderDataManagementLiveStats() {
-  if (!state.backendConnected || !state.dbCounts) return;
-  const kpiTotal = document.getElementById('kpiTotalRecords');
-  if (kpiTotal) {
-    kpiTotal.innerHTML = `${Number(state.dbCounts.daily_sales_count || 0).toLocaleString()} <span class="metric-unit">records</span>`;
-  }
-  const kpiUpdate = document.getElementById('kpiLastUpdate');
-  if (kpiUpdate && state.dbCounts.sales_max_date) {
-    kpiUpdate.innerHTML = `${escapeHtml(state.dbCounts.sales_max_date)} <span class="metric-unit">SQLite</span>`;
-  }
-  renderImportHistoryTable();
+    showToast(`Local preview parsed ${recordsParsed.toLocaleString()} rows from ${file.name}.`);
+  }, 600);
 }
 
 function downloadIngestionTemplate() {

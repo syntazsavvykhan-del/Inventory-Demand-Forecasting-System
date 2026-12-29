@@ -8004,3 +8004,124 @@ body:has(.app-shell.sidebar-expanded) .popover-panel {
     top: auto !important;
   }
 }
+
+/* ===================================================================
+   API Loading & Error State Banners
+   =================================================================== */
+.api-status-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.65rem 1rem;
+  border-radius: 14px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(124, 58, 237, 0.22);
+  background: rgba(255, 255, 255, 0.84);
+  color: #2e2646;
+  box-shadow: 0 8px 24px rgba(82, 58, 134, 0.08);
+}
+
+.api-status-banner[hidden] {
+  display: none !important;
+}
+
+.api-status-banner.is-loading {
+  border-color: rgba(124, 58, 237, 0.28);
+  background: rgba(245, 243, 255, 0.92);
+  color: #4c1d95;
+}
+
+.api-status-banner.is-error {
+  border-color: rgba(244, 63, 94, 0.35);
+  background: rgba(255, 241, 242, 0.94);
+  color: #9f1239;
+}
+
+.api-status-content {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.api-status-indicator {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #7c3aed;
+}
+
+.api-status-banner.is-loading .api-status-indicator {
+  border: 2px solid rgba(124, 58, 237, 0.25);
+  border-top-color: #7c3aed;
+  background: transparent;
+  width: 14px;
+  height: 14px;
+  animation: apiSpin 0.8s linear infinite;
+}
+
+.api-status-banner.is-error .api-status-indicator {
+  background: #e11d48;
+  box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.16);
+}
+
+.api-retry-btn {
+  border: 1px solid rgba(124, 58, 237, 0.3);
+  background: #ffffff;
+  color: #5b21b6;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.api-status-banner.is-error .api-retry-btn,
+.forecast-status-notice.is-error .api-retry-btn {
+  border-color: rgba(225, 29, 72, 0.35);
+  color: #be123c;
+}
+
+.api-retry-btn:hover {
+  background: #faf5ff;
+  transform: translateY(-1px);
+}
+
+.forecast-status-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: 12px;
+  font-size: 0.76rem;
+  font-weight: 500;
+  background: rgba(245, 243, 255, 0.9);
+  border: 1px solid rgba(124, 58, 237, 0.22);
+  color: #4c1d95;
+}
+
+.forecast-status-notice[hidden] {
+  display: none !important;
+}
+
+.forecast-status-notice.is-error {
+  background: rgba(255, 241, 242, 0.92);
+  border-color: rgba(244, 63, 94, 0.32);
+  color: #9f1239;
+}
+
+@keyframes apiSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}

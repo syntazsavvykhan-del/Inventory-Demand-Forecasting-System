@@ -5,6 +5,9 @@ reorder suggestions, backtesting, CSV upload, and model retraining.
 """
 
 from __future__ import annotations
+from fastapi import FastAPI, HTTPException, Query, UploadFile, File, status
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 
 import logging
 import os

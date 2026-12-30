@@ -8,22 +8,6 @@ from __future__ import annotations
 
 import logging
 import os
-import tempfile
-from datetime import datetime, timedelta
-from pathlib import Path
-from typing import List, Optional
-from uuid import uuid4
-
-from fastapi import FastAPI, HTTPException, Query, UploadFile, File, status
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
-
-# Direct imports – no try/except blocks
-from src.forecasting import (
-    ForecastEngine,
-    train_model,
-    benchmark_models,
-)
 from src.database import (
     init_db,
     get_catalog_items,
@@ -34,6 +18,26 @@ from src.database import (
 )
 from src.simulation import backtest_inventory
 from src.data_pipeline import run_pipeline
+
+# ---------------------------------------------------------------------------
+# Logging configuration
+# ---------------------------------------------------------------------------
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+logger = logging.getLogger(__name__)
+
+# ---------------------------------------------------------------------------
+# Application setup
+# ---------------------------------------------------------------------------
+SUPPORTED_HORIZONS = [7, 14, 30, 60, 90]
+DEFAULT_FRONTEND_ORIGINS = (
+    "https://inventory-demand-forecasting-system-bay.vercel.app",
+    "https://inventory-demand-forecasting-sys-syntaxsavvykhan-4222s-projects.vercel.app",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
+)
+
 
 # ---------------------------------------------------------------------------
 # Logging configuration
